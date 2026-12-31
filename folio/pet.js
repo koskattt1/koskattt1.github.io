@@ -693,7 +693,7 @@ class LumaPet extends HTMLElement {
     if(!host.hasAttribute('studio')){
       function loadLook(){
         try{
-          const saved=window.LumaShare?.received||JSON.parse(localStorage.getItem('ck.luma.v1')||'null');
+          const saved=window.LumaThemes?.look || window.LumaShare?.received;
           if(saved?.material===3)saved.material=2;
           host.appearance=saved && [0,1,2,4,5].includes(saved.material) && saved.color ? saved : null;
           host.setAttribute('aria-label',host.appearance?'Make Luma jump':"Change Luma's color");
@@ -701,8 +701,7 @@ class LumaPet extends HTMLElement {
         }catch{}
       }
       loadLook();
-      on(window,'pageshow',loadLook);
-      on(window,'storage',e=>{if(e.key==='ck.luma.v1')loadLook()});
+      on(window,'luma-theme',loadLook);
     }
     const p={size:0,x:0,y:0,hx:0,hy:0,coat:this.coat,blink:1,jump:0,bounce:0,light:1};
     let engine=null, tx=0,ty=0,vx=0,vy=0,prev=0,frame=0,nap=0,release=0,inView=true;

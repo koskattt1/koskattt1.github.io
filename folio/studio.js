@@ -6,13 +6,13 @@
     for(const selector of ['.panel','.turn','#send-luma','.tools','.presets','#save'])$(selector).hidden=true;
     $('#message').textContent='Luma studio needs WebGL 2. Try enabling hardware acceleration in your browser.';
   }
-  const key = 'ck.luma.v1';
+  const {lookKey:key, places, palette:applyPalette} = window.LumaThemes;
   const defaults = {
     color:'#b4d2ed', accent:'#fef5ff', material:0, length:112, density:100, frizz:30,
     thickness:95, wind:0, locks:75, stitch:100, relief:100, fuzz:85, shine:90, pattern:0, blend:85, frequency:100,
     width:100, height:100, taper:0, square:0, ear:0, paws:100,
     shape:0, iris:'#110f19', eyes:100, gap:100, tilt:0, eyeY:0, sparkle:100,
-    lamp:'#ffb453', orb:100, power:100, angle:0, sceneTime:840, syncTime:false
+    lamp:'#ffb453', orb:100, power:100, angle:0, background:'meadow', sceneTime:840, syncTime:false
   };
   const looks = {
     Frost:{}, Peach:{color:'#ff977c',accent:'#fff0b7',pattern:1,shape:4,ear:45,length:148},
@@ -65,14 +65,18 @@
     image.src='/folio/choices/'+id+'.webp';
     return image;
   }
-  let state={...defaults}, tab='Looks';
+  let state={...defaults}, tab='Scene';
   const past=[], future=[];
   try {
     const saved=JSON.parse(localStorage.getItem(key));
-    if(saved) for(const k of Object.keys(defaults))state[k]=saved[k]??defaults[k];
+    if(saved){
+      for(const k of Object.keys(defaults))state[k]=saved[k]??defaults[k];
+      if(!saved.background)state.background='studio'; // Looks saved before landscapes.
+    }
   } catch {}
+  if(!Object.hasOwn(places,state.background))state.background=defaults.background;
   if(state.material===3)state.material=finishes.Glaze;
-  const equal=(a,b)=>Object.keys(defaults).filter(k=>k!=="sceneTime"&&k!=="syncTime").every(k=>a[k]===b[k]);
+  const equal=(a,b)=>Object.keys(defaults).filter(k=>k!=="sceneTime"&&k!=="syncTime"&&k!=="background").every(k=>a[k]===b[k]);
   function button(parent,text,action){
     const b=document.createElement('button');
     b.textContent=text;
@@ -85,7 +89,13 @@
     pet.appearance=state;
     pet.refresh();
     const scene=pet.scene;
-    window.studioLight?.(scene);
+    const place = places[state.background];
+    if (document.body.dataset.place !== state.background) {
+      document.body.dataset.place = state.background;
+      document.body.dataset.tone = place.tone;
+      applyPalette(document.body, place);
+    }
+    window.studioLight?.(scene,state.background);
 
     for(const b of document.querySelectorAll('.hours button'))pressed(b,+b.dataset.minutes===scene.minutes);
     $('#undo').disabled=!past.length;
@@ -231,7 +241,62 @@
 
   const clockText=m=>[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':');
   let timeDial;
+  let lighting=false;
   function scenePanel(root){
+    const bar=document.createElement('div');
+    bar.className='scene-options';
+    root.append(bar);
+    for(const name of ['Background','Lighting']){
+      const light=name==='Lighting';
+      const b=button(bar,name,()=>{
+        if(lighting===light)return;
+        lighting=light;
+        render();
+        $('.scene-options [aria-pressed=true]').focus({preventScroll:true});
+      });
+      pressed(b,light===lighting);
+    }
+    const content=document.createElement('div');
+    root.append(content);
+    if(lighting)return lightPanel(content);
+    const preview=document.createElement('span');
+    preview.className='theme-preview';
+    preview.title='Site palette';
+    bar.append(preview);
+    content.className='landscapes';
+    content.setAttribute('role','group');
+    content.setAttribute('aria-label','Background');
+    function markSelection(){
+      const place=places[state.background];
+      for(const b of content.children)pressed(b,b.dataset.place===state.background);
+      preview.replaceChildren('Site palette');
+      for(const color of [place.ink,place.accent,place.colors[1],place.colors[0],place.colors[3]]){
+        const dot=document.createElement('i');
+        dot.style.background=color;
+        preview.append(dot);
+      }
+    }
+    for(const [id,place] of Object.entries(places)){
+      const b=button(content,place.name,()=>{
+        if(state.background===id)return;
+        remember();
+        state.background=id;
+        if(!state.syncTime)state.sceneTime=place.minutes;
+        paint();
+        markSelection();
+      });
+      b.dataset.place=id;
+      const tile=document.createElement('span');
+      if(id==='studio'){
+        tile.style.background='radial-gradient(ellipse at 58% 35%,#fff7ff,#bfeaff 42%,#b5acfe 86%,#fbc1e8)';
+      }else{
+        tile.style.backgroundImage='url(/folio/scenes/'+id+'-thumb.webp)';
+      }
+      b.prepend(tile);
+    }
+    markSelection();
+  }
+  function lightPanel(root){
     root.innerHTML='<div class="day"><div>Time of day</div><output></output></div><div class="hours"></div><label class="sync">Sync with local time<input type="checkbox" role="switch"></label>';
     const sync=root.querySelector('input');
     sync.checked=state.syncTime;
@@ -474,7 +539,7 @@
   }
   for(const name of Object.keys(panels))button($('#tabs'),name,()=>{tab=name;render()});
   for(const [name,patch] of Object.entries(looks)){
-    const b=button($('.presets'),name,()=>change({...defaults,...patch,sceneTime:state.sceneTime,syncTime:state.syncTime}));
+    const b=button($('.presets'),name,()=>change({...defaults,...patch,background:state.background,sceneTime:state.sceneTime,syncTime:state.syncTime}));
     b.title=name;
     b.prepend(thumbnail('look-'+name.toLowerCase()));
   }
@@ -483,7 +548,7 @@
   $('#reset').onclick=()=>{rotation.set(0);pet.rotation=0;change(defaults)};
   $('#shuffle').onclick=()=>{
     const pick=a=>a[Math.floor(Math.random()*a.length)];
-    const next={...defaults,sceneTime:state.sceneTime,syncTime:state.syncTime};
+    const next={...defaults,background:state.background,sceneTime:state.sceneTime,syncTime:state.syncTime};
     for(const [k,,min,max] of Object.values(panels).flat()){
       if(max!==undefined)next[k]=Math.round(min+Math.random()*(max-min));
     }
@@ -508,7 +573,7 @@
   $('#save').onclick=()=>{
     let saved=true;
     try{localStorage.setItem(key,JSON.stringify(state))}catch{saved=false}
-    $('#saved-status').textContent=saved?'Saved on this device':'Storage unavailable. You can still share or download.';
+    $('#saved-status').textContent=saved?places[state.background].name+' theme saved':'Storage unavailable. You can still share or download.';
     ready.classList.toggle('unsaved',!saved);
     ready.style.setProperty('--coat',state.color);
     $('#saved-pet').src=pet.snapshot(0);

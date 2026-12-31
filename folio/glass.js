@@ -28,12 +28,45 @@
   const stage=document.querySelector('.stage');
   new ResizeObserver(()=>stage.style.setProperty('--height',stage.offsetHeight+'px')).observe(stage);
   const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false});
-  let scene, frame;
+  const pet=stage.querySelector('luma-pet');
+  const {places}=window.LumaThemes;
+  const plates=new Map();
+  let scene, background, frame, plate;
+  function preparePlate(id){
+    if(id==='studio'){
+      plate=null;
+      sky.style.backgroundImage='';
+      return;
+    }
+    let image=plates.get(id);
+    if(!image){
+      image=new Image();
+      image.src='/folio/scenes/'+id+'.webp';
+      plates.set(id,image);
+    }
+    image.decode().then(()=>{
+      if(background!==id)return;
+      plate={image,place:places[id]};
+      sky.style.backgroundImage='url('+image.src+')';
+      schedule();
+    }).catch(()=>{
+      plates.delete(id);
+      if(background===id){
+        plate=null;
+        sky.style.backgroundImage='url(/folio/scenes/'+id+'-thumb.webp)';
+        canvas.style.opacity='0';
+      }
+    });
+  }
   function schedule(){
     if(!frame&&scene&&gl)frame=requestAnimationFrame(draw);
   }
-  window.studioLight=next=>{
-    if(scene===next)return;
+  window.studioLight=(next,id)=>{
+    if(scene===next && background===id)return;
+    if(background!==id){
+      background=id;
+      preparePlate(id);
+    }
     scene=next;
     document.body.classList.toggle('night-sky',scene.minutes<265||scene.minutes>1200);
     sky.style.setProperty('--sky-center',scene.center);
@@ -42,12 +75,43 @@
   };
   if(!gl)return;
   const texture=document.createElement('canvas'), ctx=texture.getContext('2d');
+  function landscape(w,h){
+    const {place,image}=plate;
+    const bounds=sky.getBoundingClientRect();
+    const model=pet.getBoundingClientRect();
+    // Anchor the ground under the feet, including when the mobile dock changes height.
+    const feet=(model.top-bounds.top+model.height*.88)*h/bounds.height;
+    const height=Math.max(feet/place.ground,Math.min(h,w/1.5),w/2.25);
+    const width=Math.max(w,height*1.5);
+    const x=(w-width)*place.focus, y=feet-height*place.ground;
+    ctx.drawImage(image,x,y,width,height);
+    // On tall phones the remainder behind the controls fades into the local palette.
+    if(y+height<h){
+      ctx.drawImage(image,0,image.height-2,image.width,2,x,y+height-1,width,h-y-height+1);
+    }
+    const fade=ctx.createLinearGradient(0,feet,0,h);
+    fade.addColorStop(0,place.page+'00');
+    fade.addColorStop(1,place.page);
+    ctx.fillStyle=fade;
+    ctx.fillRect(0,0,w,h);
+    const delta=scene.minutes-place.minutes;
+    const amount=Math.abs(Math.sin(delta*Math.PI/1440));
+    ctx.globalAlpha=.56*amount;
+    ctx.fillStyle=scene.edge;
+    ctx.fillRect(0,0,w,h);
+    ctx.globalAlpha=1;
+  }
   // Bake soft light into one texture. The lens only needs to redraw on layout or sky changes.
   function paintSky(){
     const w=canvas.width,h=canvas.height;
     if(texture.width!==w)texture.width=w;
     if(texture.height!==h)texture.height=h;
     ctx.resetTransform();ctx.globalAlpha=1;
+    if(plate){
+      landscape(w,h);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texture);
+      return;
+    }
     const dark=document.documentElement.dataset.theme==='dark';
     const night=document.body.classList.contains('night-sky');
     const low=dark||night;
@@ -127,21 +191,21 @@
   function draw(){
     frame=0;
     const w=sky.clientWidth,h=sky.clientHeight;
-    if(!w||!h)return;
+    if(!w||!h||(!plate && background!=='studio'))return;
     const scale=Math.min(1.25,1500/Math.max(w,h));
     if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale);
     if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
     gl.viewport(0,0,canvas.width,canvas.height);
     paintSky();
-    const b=panel.getBoundingClientRect();
+    const b=panel.getBoundingClientRect(), view=sky.getBoundingClientRect();
     gl.uniform2f(uniform('resolution'),canvas.width,canvas.height);
-    gl.uniform4f(uniform('box'),(b.x+b.width/2)/w,(b.y+b.height/2)/h,b.width/2/w,b.height/2/h);
+    gl.uniform4f(uniform('box'),(b.x-view.x+b.width/2)/w,(b.y-view.y+b.height/2)/h,b.width/2/w,b.height/2/h);
     gl.uniform1f(uniform('radius'),parseFloat(getComputedStyle(panel).borderRadius)/h);
     gl.drawArrays(gl.TRIANGLES,0,3);
     canvas.style.opacity='1';
   }
   const resize=new ResizeObserver(schedule);
-  resize.observe(panel);resize.observe(sky);
+  resize.observe(panel);resize.observe(sky);resize.observe(pet);
   new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   canvas.addEventListener('webglcontextlost',()=>canvas.style.opacity='0');
 })();

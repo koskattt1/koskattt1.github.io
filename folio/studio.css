@@ -94,8 +94,6 @@ dialog p,dialog h3{margin:0}
 .ready-bar,.ready-bar p,.ready-links,.nickname,.exports{display:flex;align-items:center}
 .ready-bar,.ready-links{justify-content:space-between;font:var(--folio-caption)}
 .ready-bar p{gap:6px;color:var(--secondary);text-align:left}
-.ready-bar p svg{width:16px;height:16px;flex:none;color:var(--ink)}
-#ready.unsaved .ready-bar p svg{display:none}
 #ready #close-ready{position:static;width:40px;height:40px;flex:none;margin-right:-8px}
 #ready:focus,.ready-bar #close-ready:focus:not(:focus-visible){outline:none}
 #ready :focus-visible{outline:2px solid var(--secondary);outline-offset:1px}
@@ -286,4 +284,74 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   .day .ruler{height:54px}
   .hours button{padding-block:4px}
   .sync{margin-top:6px}
+}
+
+/* The landscape determines the dock's glass tint and the saved site palette. */
+.sky{background-size:cover;background-position:center}
+body[data-place]:not([data-place=studio]){
+  --ink:var(--scene-ink);
+  --accent:var(--scene-accent);
+  --quiet:color-mix(in srgb,var(--ink) 80%,var(--scene-page));
+  --glass:color-mix(in srgb,var(--scene-page) 72%,transparent);
+  --line:color-mix(in srgb,var(--ink) 14%,transparent);
+  --soft:#ffffff58;--edge:#fffc;--selected:#fffffff0;
+  background:var(--scene-page);color-scheme:light
+}
+body[data-tone=dark]:not([data-place=studio]){
+  --soft:#ffffff1a;--edge:#ffffff52;--selected:#ffffff35;color-scheme:dark
+}
+body[data-place]:not([data-place=studio]) #save{color:var(--scene-page);background:var(--scene-ink)}
+body[data-place]:not([data-place=studio]) .stage:before{display:none}
+body[data-place]:not([data-place=studio]) .panel{
+  background:color-mix(in srgb,var(--scene-page) 80%,transparent);
+  backdrop-filter:blur(12px) saturate(128%);-webkit-backdrop-filter:blur(12px) saturate(128%)
+}
+body[data-place]:not([data-place=studio]) dialog{
+  --page:var(--scene-page);--ink:var(--scene-ink);--text:var(--ink);
+  --secondary:color-mix(in srgb,var(--ink) 74%,var(--scene-page));
+  --line:color-mix(in srgb,var(--ink) 9%,var(--scene-page))
+}
+body[data-place]:not([data-place=studio]) .turn{
+  background:var(--glass);border-radius:32px;gap:0;padding:0 12px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(62%,262px);bottom:6px
+}
+body[data-place]:not([data-place=studio]) .turn output{position:static;flex:none;justify-content:center}
+body[data-place]:not([data-place=studio]) .turn .ruler{height:32px}
+body[data-place]:not([data-place=studio]) h1{text-shadow:0 0 14px var(--scene-page),0 0 4px var(--scene-page)}
+body[data-place]:not([data-place=studio]) .motes{opacity:.55}
+body[data-place=lantern] .motes i{background:#fff3b6;box-shadow:0 0 6px 3px #ffad4966}
+body[data-place]:not([data-place=studio]) .ruler:after{background:var(--scene-accent)}
+body[data-place]:not([data-place=studio]) .sync input:checked{background:var(--scene-accent)}
+#ready:not(.unsaved) .ready-bar p:before{
+  content:"";width:15px;aspect-ratio:1;flex:none;border-radius:50%;background:var(--scene-dot);box-shadow:inset 0 0 0 1px #0001
+}
+.scene-options{display:flex;align-items:center;gap:18px;margin:12px 4px;font:var(--folio-caption)}
+.scene-options button{color:var(--quiet);position:relative;border-radius:6px}
+.scene-options button[aria-pressed=true]{color:var(--ink);font-weight:500}
+.scene-options button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;height:2px;width:100%;background:var(--accent);border-radius:2px}
+.theme-preview{display:flex;align-items:center;margin-left:auto;color:var(--quiet)}
+.theme-preview i{display:block;width:18px;height:18px;margin-left:-3px;border-radius:50%;box-shadow:0 0 0 1px var(--scene-page),inset 0 0 0 1px #0001}
+.theme-preview i:first-child{margin-left:12px}
+.landscapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:4px}
+.landscapes button{position:relative;flex-direction:column;border-radius:18px;background:var(--soft);font:var(--folio-caption);padding:4px 4px 10px;color:var(--quiet)}
+.landscapes button span{width:100%;height:122px;background:center/cover;border-radius:14px}
+.landscapes button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px;background:var(--selected);color:var(--ink);font-weight:500}
+.landscapes button:focus-visible{box-shadow:0 0 0 5px var(--selected)}
+#controls:has(> .scene-options) .day{padding:0}
+#controls:has(.day) .scene-options{margin-block:6px}
+@media(max-width:780px){
+  .scene-options{margin:4px 2px 6px;gap:14px}
+  .theme-preview{font-size:0}
+  .landscapes{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:3px}
+  .landscapes button{grid-column:span 2;border-radius:14px;padding:3px 3px 5px;gap:4px;font-size:12px}
+  .landscapes button:nth-last-child(-n+2){grid-column:span 3}
+  .landscapes button span{height:57px;border-radius:11px}
+  .theme-preview i{width:16px;height:16px}
+}
+@media(max-height:659px) and (max-width:780px){
+  .scene-options{margin-block:2px 5px}
+  .scene-options button{min-height:30px}
+  .landscapes button span{height:42px}
+  .landscapes button{gap:2px}
+  .landscapes{gap:7px}
 }
