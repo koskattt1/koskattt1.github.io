@@ -30,6 +30,7 @@
   // Keep stored material IDs and thumbnail filenames stable.
   const finishes={Plush:0,Velvet:1,Glaze:2,Knit:4,Shag:5};
   const panels = {
+    Looks:[],
     Coat:[
       ['color','Base color'],['material','Finish',Object.keys(finishes)],
       ['stitch','Stitch size',55,190],['relief','Stitch depth',20,155],['fuzz','Yarn fuzz',0,200],
@@ -64,7 +65,7 @@
     image.src='/folio/choices/'+id+'.webp';
     return image;
   }
-  let state={...defaults}, tab='Coat';
+  let state={...defaults}, tab='Looks';
   const past=[], future=[];
   try {
     const saved=JSON.parse(localStorage.getItem(key));
@@ -83,9 +84,9 @@
   function paint(){
     pet.appearance=state;
     pet.refresh();
-    const stage=$('.stage'),scene=pet.scene;
-    stage.style.background='radial-gradient(ellipse at '+(50-scene.angle*.38)+'% 42%,'+scene.center+', '+scene.edge+' 90%)';
-    stage.classList.toggle('night',scene.minutes>=1200||scene.minutes<270);
+    const scene=pet.scene;
+    window.studioLight?.(scene);
+
     for(const b of document.querySelectorAll('.hours button'))pressed(b,+b.dataset.minutes===scene.minutes);
     $('#undo').disabled=!past.length;
     $('#redo').disabled=!future.length;
@@ -396,6 +397,9 @@
     for(const b of $('#tabs').children)pressed(b,b.textContent===tab);
     const root=$('#controls');
     root.replaceChildren();
+    $('.presets').hidden=tab!=='Looks';
+    root.hidden=tab==='Looks';
+    if(tab==='Looks')return;
     if(tab==='Scene')return scenePanel(root);
     const items=panels[tab].filter(available);
     const active=items.find(([k])=>k===selected[tab])||items[0];
@@ -450,6 +454,8 @@
         b.prepend(thumbnail(k+'-'+i));
         pressed(b,body?bodyKeys.every((field,j)=>state[field]===bodies[name][j]):state[k]===i);
       });
+      const picked=choices.querySelector('[aria-pressed=true]');
+      if(picked)choices.scrollLeft=picked.offsetLeft+(picked.offsetWidth-choices.clientWidth)/2;
       return;
     }
     group.classList.add('slider');
