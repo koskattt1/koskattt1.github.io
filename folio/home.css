@@ -105,7 +105,7 @@ nav img { transition: transform .18s var(--ease) }
 .intro-links svg, #copy svg { width:1.2em; height:1.2em }
 .intro-links [title="hh.ru"] svg { width:1.07em; height:1.07em }
 .intro-links a:first-child { width:auto; gap:4px; color:var(--text); margin-right:3px }
-.intro-links a:first-child svg, .back svg, .contact-code span svg, .contact-chat svg, .pin-panel a svg { width:1.07em; height:1.07em; flex:none }
+.intro-links a:first-child svg, .back svg, #telegram-code span svg, .contact-chat svg, .pin-panel a svg { width:1.07em; height:1.07em; flex:none }
 .intro-links a span { text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--dim) }
 .intro-links a:hover, .intro-links a:hover span { color:var(--ink); text-decoration-color:currentColor }
 @media(max-width:620px){
@@ -219,54 +219,46 @@ h3 strong, .project-caption strong { font-weight: 500; color: var(--ink) }
 .steps button[aria-current] { --active: 1 }
 #contacts { margin-top: var(--block); padding-bottom: max(36px,env(safe-area-inset-bottom)) }
 .contact-body {
-  display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 28px;
-  align-items: center; padding: 36px 0 42px; border-block: 1px solid var(--line);
+  display:grid; justify-items:center; text-align:center;
+  padding:clamp(42px,7vw,72px) 0; border-block:1px solid var(--line);
 }
-.contact-intro { align-self:end }
 #contacts-heading {
-  border: none; margin: 0; padding: 0; color:var(--ink);
-  font: 500 clamp(38px,5vw,56px)/1.08 var(--font-sans); letter-spacing: -.055em;
+  display:flex; align-items:center; gap:.12em; margin:0; padding:0; border:0;
+  font:500 clamp(42px,14vw,80px)/1 var(--font-sans); letter-spacing:-.065em; color:var(--ink);
 }
-#contacts-heading em { font: italic 1.08em/1 Georgia,serif; letter-spacing: -.05em }
-.contact-intro p { margin: 14px 0 0; color:var(--copy); font:var(--folio-body); max-width: 31ch; text-wrap:balance }
-.contact-actions { align-self:start; margin-top:24px; display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+#contacts-heading em { font:italic 1.08em/1 Georgia,serif; letter-spacing:-.055em }
+.contact-code { position:relative; width:1.25em; aspect-ratio:1 }
+.contact-code luma-pet { position:fixed; z-index:4; left:50%; top:0; translate:-50% 0; font:var(--folio-label); letter-spacing:normal }
+.contact-code.docked luma-pet { position:absolute; z-index:2; top:-9%; width:118%; height:118% }
+.contact-body p { margin:16px 0 0; color:var(--copy); font:var(--folio-body); text-wrap:balance }
+.contact-actions { margin-top:28px; display:grid; justify-items:center; gap:6px }
 .contact-actions a, #copy, .back { display:inline-flex; align-items:center; min-height:44px; gap:8px }
-.contact-chat { border-radius: 40px; background: var(--ink); color:var(--page); padding:0 18px; font:var(--folio-action) }
+.contact-telegram { display:flex; align-items:center; background:var(--ink); color:var(--page); border-radius:32px; font:var(--folio-action) }
+.contact-actions .contact-chat { padding:0 20px; min-height:48px }
 .contact-chat svg { transition:transform .2s var(--ease) }
-.contact-email { display:flex; align-items:center; min-width:0 }
+.qr-trigger { display:grid; place-items:center; width:48px; height:48px; color:inherit; border-radius:50%; position:relative }
+.qr-trigger::before { content:""; position:absolute; left:0; height:20px; width:1px; background:currentColor; opacity:.25 }
+.qr-trigger:hover svg { opacity:.7 }
+#telegram-code { padding:16px 16px 0; background:white; color:#141415; border:0; border-radius:24px; box-shadow:0 12px 54px #0002 }
+#telegram-code::backdrop { background:#1114; backdrop-filter:blur(4px) }
+#telegram-code a { flex-direction:column; gap:0; font:var(--folio-label) }
+#telegram-code span { display:flex; align-items:center; gap:4px; min-height:44px }
+#telegram-code .telegram-qr { display:block; width:200px; height:auto; padding:8px; stroke:none }
+#telegram-code .telegram-qr path { fill:white }
+.contact-email { display:flex; align-items:center; min-width:0; padding-left:12px }
 #email { color:var(--copy); overflow-wrap:anywhere }
-#copy { flex:0 0 42px; justify-content:center; color:var(--secondary) }
-.contact-code {
-  grid-area:1 / 2 / 3; position:relative; margin-top:80px;
-  width:166px; text-align:center; font:var(--folio-caption); color:var(--secondary);
-}
-.contact-code a { display:block }
-.contact-code .telegram-qr {
-  display:block; width:100%; height:auto; padding:10px; color:#141415; background:white;
-  border-radius:24px; stroke:none; box-shadow:0 4px 18px #00000009,0 0 0 1px #8882;
-}
-.contact-code .telegram-qr path { fill:white }
-.contact-code span { display:block; margin-top:10px }
-.contact-code luma-pet { position:fixed; z-index:4; left:50%; top:0; translate:-50% 0 }
-.contact-code.docked luma-pet { position:absolute; z-index:2; top:auto; bottom:calc(100% - 14px); width:104px; height:104px }
+#copy { width:36px; justify-content:center; color:var(--secondary) }
 @media (prefers-reduced-motion:no-preference) {
   .contact-code.docked luma-pet { animation: arrive .38s var(--ease) }
   @keyframes arrive { from { opacity:0; transform:translateY(12px) } 65% { transform:translateY(-3px) } }
 }
 .back { color: var(--secondary); font: var(--folio-label); gap: 4px }
 @media (max-width:735px), (pointer:coarse) and (max-height:540px) {
-  .contact-code a { display:none }
-  .contact-code { grid-area:1 / 2; margin:0; width:clamp(72px,22vw,104px); aspect-ratio:1 }
-  .contact-code.docked luma-pet { width:100%; height:100%; bottom:0 }
+  .qr-trigger, #telegram-code { display:none }
 }
-@media(max-width:560px) {
-  .contact-body { column-gap:14px; padding:24px 0 26px; row-gap:20px }
-  #contacts-heading { font-size:clamp(30px,9.6vw,40px) }
-  .contact-intro { align-self:center }
-  .contact-intro p { font:var(--folio-label) }
-  .contact-actions { grid-column:1/-1; margin:0; gap:8px 14px }
-  .contact-actions .contact-chat { justify-content:center; width:100% }
-  .contact-email { width:100%; justify-content:space-between }
+@media (max-width:560px) {
+  .contact-body p { font:var(--folio-label); max-width:28ch; margin-top:12px }
+  .contact-actions { margin-top:22px }
 }
 .notice { position: fixed; z-index: 10; bottom: 24px; left: 50%; transform: translate(-50%,6px); background: var(--text); color: var(--page); border-radius: 24px; padding: 9px 16px; max-width: 95%; width: max-content; opacity: 0; pointer-events: none; transition: opacity .18s,transform .18s }
 .notice.visible { transform: translate(-50%,0); opacity: 1 }
@@ -287,7 +279,7 @@ dialog.mobile .shot img { width: auto; height: auto; max-height: calc(100vh - va
 @media (hover:hover) {
   nav a:hover, .back:hover { color: var(--secondary) }
   nav a:hover img { transform: translateX(2px) }
-  #email:hover, .contact-code a:hover, #copy:hover svg, .back:hover svg { color: var(--ink) }
+  #email:hover, #copy:hover svg, .back:hover svg { color: var(--ink) }
   .contact-chat:hover svg { transform: translate(2px,-2px) }
   .back:hover svg { transform: translateY(-2px) }
   .steps button:not([aria-current]):hover::after { background: var(--secondary) }
@@ -304,7 +296,7 @@ dialog.mobile .shot img { width: auto; height: auto; max-height: calc(100vh - va
   :root { --block: 48px; --gap: 18px; --radius: 20px; --gutters: 48px }
   .titles h3, .project-caption { font: var(--folio-label) }
   .titles strong, .project-caption strong { font: var(--folio-heading); display: block; margin-bottom: 2px }
-  #copy { margin-right: -12px }
+
   #contacts { padding-bottom: max(28px,env(safe-area-inset-bottom)) }
   .viewer-head h3 { max-width: calc(100% - 50px); text-wrap: balance; font: var(--folio-label) }
   .viewer-nav p { font: var(--folio-caption) }

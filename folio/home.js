@@ -133,7 +133,7 @@
   }
   $('#copy').addEventListener('click',()=>copy(email,'Email copied'));
   const pet=$('luma-pet');
-  // Dock the same character above the code, preserving its coat and gaze.
+  // Dock the same character in the contact heading, preserving its coat and gaze.
   const code = $('.contact-code');
   const dock = new IntersectionObserver(([entry]) => {
     code.classList.toggle('docked',entry.isIntersecting);
