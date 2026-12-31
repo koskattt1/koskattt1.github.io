@@ -838,7 +838,9 @@ class LumaPet extends HTMLElement {
     }
     function updateTarget(){
       restEyes();
-      if(glance!==null&&!low.matches){
+      if(host.flightDirection&&!low.matches){
+        tx=.24;ty=.88*host.flightDirection;
+      }else if(glance!==null&&!low.matches){
         tx=.78*glance;ty=sqrt(.94-tx*tx);
       }else if(lastX===null){tx=ty=0;}
       else{

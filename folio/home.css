@@ -248,10 +248,7 @@ h3 strong, .project-caption strong { font-weight: 500; color: var(--ink) }
 .contact-email { display:flex; align-items:center; min-width:0; padding-left:12px }
 #email { color:var(--copy); overflow-wrap:anywhere }
 #copy { width:36px; justify-content:center; color:var(--secondary) }
-@media (prefers-reduced-motion:no-preference) {
-  .contact-code.docked luma-pet { animation: arrive .38s var(--ease) }
-  @keyframes arrive { from { opacity:0; transform:translateY(12px) } 65% { transform:translateY(-3px) } }
-}
+.contact-code .in-flight { will-change:transform; pointer-events:none }
 .back { color: var(--secondary); font: var(--folio-label); gap: 4px }
 @media (max-width:735px), (pointer:coarse) and (max-height:540px) {
   .qr-trigger, #telegram-code { display:none }

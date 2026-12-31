@@ -133,13 +133,93 @@
   }
   $('#copy').addEventListener('click',()=>copy(email,'Email copied'));
   const pet=$('luma-pet');
-  // Dock the same character in the contact heading, preserving its coat and gaze.
-  const code = $('.contact-code');
-  const dock = new IntersectionObserver(([entry]) => {
-    code.classList.toggle('docked',entry.isIntersecting);
+  // Fly the live WebGL element. Only the last frame changes its layout anchor.
+  const slot = $('.contact-code');
+  const headerSize = pet.offsetWidth;
+  let atContacts = false, flight = null, jumpFrame = 0, lastDockY;
+
+  function settlePet() {
+    cancelAnimationFrame(jumpFrame);
+    jumpFrame = 0;
+    flight = null;
+    slot.classList.toggle('docked', atContacts);
+    pet.classList.remove('in-flight');
+    pet.style.removeProperty('transform');
+    pet.flightDirection = 0;
     pet.refresh?.();
-  }, {rootMargin:'-76px 0px -24px 0px'});
-  dock.observe(code);
+  }
+
+  function jumpTo(contacts, rect, now) {
+    const interrupted = !!flight;
+    atContacts = contacts;
+    if (reducedMotion.matches || document.hidden) return settlePet();
+    // A quick flick can move the old anchor offscreen between two frames.
+    const from = pet.getBoundingClientRect();
+    const outside = from.bottom < 0 || from.top > innerHeight;
+    const startY = outside && lastDockY != null ? lastDockY : from.top + from.height/2;
+    const y = Math.min(innerHeight - from.height/2, Math.max(from.height/2, startY));
+    const distance = Math.abs(y - (contacts ? rect.top + rect.height/2 : headerSize/2));
+    flight = {
+      x:from.left + from.width/2, y, size:from.width,
+      start:now, prepare:interrupted || outside ? 0 : 95,
+      duration:Math.min(455, 225 + distance*.32)
+    };
+    slot.classList.remove('docked');
+    pet.classList.add('in-flight');
+    pet.flightDirection = contacts ? 1 : -1;
+    pet.refresh?.();
+  }
+
+  function movePet(now) {
+    jumpFrame = 0;
+    const r = slot.getBoundingClientRect();
+    const center = r.top + r.height/2;
+    // Separate thresholds prevent repeated launches near the viewport edge.
+    const inset = r.height*.59 + (atContacts ? 4 : 36);
+    const visible = center < innerHeight - inset && center > 50;
+    if (visible !== atContacts) jumpTo(visible,r,now);
+    if (visible) lastDockY = center;
+    if (!flight) return;
+    if (reducedMotion.matches || document.hidden) return settlePet();
+
+    const f = flight;
+    const elapsed = now - f.start;
+    const age = elapsed - f.prepare;
+    const landing = Math.max(0, (age - f.duration)/185);
+    if (landing >= 1) return settlePet();
+
+    const t = Math.max(0, Math.min(1, age/f.duration));
+    const targetX = atContacts ? r.left + r.width/2 : root.clientWidth/2;
+    const targetY = atContacts ? center : headerSize/2;
+    const size = atContacts ? r.width*1.18 : headerSize;
+    const ease = t*t*(3-2*t);
+    const arc = Math.sin(Math.PI*t);
+    const bend = Math.min(innerWidth*.14, 96, Math.abs(targetY-f.y)*.22);
+    const x = f.x + (targetX-f.x)*ease + bend*Math.sin(Math.PI*ease);
+    const progress = atContacts ? t*t : t*(2-t);
+    const y = f.y + (targetY-f.y)*progress - Math.min(12,bend*.24)*arc;
+    const width = f.size + (size-f.size)*ease;
+    // Keep the feet planted during anticipation and the damped landing.
+    const crouch = age<0 ? .13*Math.sin(Math.PI*elapsed/f.prepare)**2 : 0;
+    const impact = .21*Math.sin(landing*2*Math.PI)*(1-landing)**2;
+    const squash = crouch + impact - .065*arc;
+    const scale = width/headerSize;
+    const tilt = (atContacts ? 1 : -1)*9*Math.sin(2*Math.PI*t);
+    pet.style.transform = `translate3d(${x-root.clientWidth/2}px,${y-headerSize/2+width*squash*.4}px,0) rotate(${tilt}deg) scale(${scale*(1+squash*.7)},${scale*(1-squash)})`;
+    if (landing && pet.flightDirection) {
+      pet.flightDirection = 0;
+      pet.refresh?.();
+    }
+    queueJump();
+  }
+  function queueJump() {
+    if (!jumpFrame) jumpFrame = requestAnimationFrame(movePet);
+  }
+  window.addEventListener('scroll',queueJump,{passive:true});
+  window.addEventListener('resize',queueJump);
+  reducedMotion.addEventListener('change',queueJump);
+  document.addEventListener('visibilitychange',queueJump);
+  queueJump();
   $('.share').addEventListener('click',()=>LumaShare.open(pet));
   if(LumaShare.received){
     const note=$('#gift-note');
