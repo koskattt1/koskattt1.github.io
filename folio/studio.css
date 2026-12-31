@@ -299,8 +299,13 @@ body[data-tone=dark]{
 }
 body[data-tone] #save{color:var(--scene-page);background:var(--scene-ink)}
 body[data-tone] .panel{
-  background:color-mix(in srgb,var(--scene-page) 70%,transparent);
+  --soft:rgb(255 255 255 / 18%);--selected:rgb(255 255 255 / 54%);
+  background:color-mix(in srgb,var(--scene-page) 36%,transparent);
   backdrop-filter:blur(12px) saturate(128%);-webkit-backdrop-filter:blur(12px) saturate(128%)
+}
+body[data-tone=dark] .panel{
+  --soft:rgb(255 255 255 / 5%);--selected:rgb(255 255 255 / 12%);
+  background:color-mix(in srgb,var(--scene-page) 46%,transparent)
 }
 body[data-tone] dialog{
   --page:var(--scene-page);--ink:var(--scene-ink);--text:var(--ink);
