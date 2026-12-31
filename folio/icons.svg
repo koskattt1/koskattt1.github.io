@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Iconly Bold / Regular, 113 -->
+  <symbol id="mail" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+    <g transform="translate(2.000400, 3.000000)" fill="currentColor" fill-rule="nonzero">
+    <path d="M14.939,0 C16.28,0 17.57,0.53 18.519,1.481 C19.469,2.43 20,3.71 20,5.05 L20,5.05 L20,12.95 C20,15.74 17.73,18 14.939,18 L14.939,18 L5.06,18 C2.269,18 0,15.74 0,12.95 L0,12.95 L0,5.05 C0,2.26 2.259,0 5.06,0 L5.06,0 Z M16.07,5.2 C15.86,5.189 15.66,5.26 15.509,5.4 L15.509,5.4 L11,9 C10.42,9.481 9.589,9.481 9,9 L9,9 L4.5,5.4 C4.189,5.17 3.759,5.2 3.5,5.47 C3.23,5.74 3.2,6.17 3.429,6.47 L3.429,6.47 L3.56,6.6 L8.11,10.15 C8.67,10.59 9.349,10.83 10.06,10.83 C10.769,10.83 11.46,10.59 12.019,10.15 L12.019,10.15 L16.53,6.54 L16.61,6.46 C16.849,6.17 16.849,5.75 16.599,5.46 C16.46,5.311 16.269,5.22 16.07,5.2 Z"></path>
+    </g>
+    </g>
+  </symbol>
+  <!-- Iconly Bold / Regular, 72237 -->
+  <symbol id="share-filled" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <path d="M15.2786 8.09455C15.8435 8.59544 16.5864 8.9 17.3992 8.9C19.1642 8.9 20.5992 7.464 20.5992 5.7C20.5992 3.936 19.1642 2.5 17.3992 2.5C15.6342 2.5 14.1992 3.936 14.1992 5.7C14.1992 5.92878 14.2234 6.15204 14.2692 6.36736L8.71999 9.60433C8.15519 9.10397 7.41274 8.79977 6.60039 8.79977C4.83539 8.79977 3.40039 10.2358 3.40039 11.9998C3.40039 13.7638 4.83539 15.1988 6.60039 15.1988C7.41318 15.1988 8.15598 14.8945 8.7209 14.3939L14.2701 17.6284C14.2237 17.8451 14.1992 18.0698 14.1992 18.3001C14.1992 20.0641 15.6342 21.5001 17.3992 21.5001C19.1642 21.5001 20.5992 20.0641 20.5992 18.3001C20.5992 16.5361 19.1642 15.1001 17.3992 15.1001C16.5878 15.1001 15.8461 15.4036 15.2815 15.903L9.73046 12.6668C9.77628 12.4516 9.80039 12.2284 9.80039 11.9998C9.80039 11.7705 9.77616 11.5468 9.73011 11.3311L15.2786 8.09455Z" fill="currentColor"/>
+  </symbol>
+  <!-- Iconly Light / Regular. Original catalogue IDs beside each symbol. -->
+  <!-- 59280 -->
+  <symbol id="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M17.3999 3C18.8914 3 20.0998 4.20842 20.0998 5.69997C20.0998 7.19152 18.8914 8.39994 17.3999 8.39994C15.9083 8.39994 14.6999 7.19152 14.6999 5.69997C14.6999 4.20842 15.9083 3 17.3999 3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.60036 9.29955C8.09191 9.29955 9.30033 10.508 9.30033 11.9995C9.30033 13.4911 8.09191 14.6995 6.60036 14.6995C5.10881 14.6995 3.90039 13.4911 3.90039 11.9995C3.90039 10.508 5.10881 9.29955 6.60036 9.29955Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M17.3999 15.6001C18.8914 15.6001 20.0998 16.8085 20.0998 18.3C20.0998 19.7906 18.8914 21 17.3999 21C15.9083 21 14.6999 19.7906 14.6999 18.3C14.6999 16.8085 15.9083 15.6001 17.3999 15.6001Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8.93064 13.3581L15.0778 16.9406M15.0681 7.05859L8.92969 10.6401" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 25505 -->
+  <symbol id="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.9572 5.47322C14.7283 3.9968 13.6651 3 12.0629 3H6.86577C5.0565 3 3.91992 4.28509 3.91992 6.10048V12.7954C3.91992 14.4491 4.86518 15.6678 6.41498 15.86" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M17.1354 8.11328H11.94C10.1298 8.11328 8.99414 9.39488 8.99414 11.2094V17.9043C8.99414 19.7188 10.1237 21.0004 11.94 21.0004H17.1345C18.9517 21.0004 20.0812 19.7188 20.0812 17.9043V11.2094C20.0812 9.39488 18.9517 8.11328 17.1354 8.11328Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 59016 -->
+  <symbol id="link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.97363 13.9053C11.5965 16.075 14.671 16.5187 16.8407 14.8958C17.0285 14.7547 17.2065 14.601 17.3719 14.4356L19.6224 12.1852C21.505 10.2364 21.4505 7.13071 19.5017 5.24806C17.6006 3.41211 14.5864 3.41211 12.6843 5.24806" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14.0259 10.0969C12.4031 7.92723 9.32856 7.48356 7.15888 9.10644C6.9711 9.24752 6.79306 9.40124 6.62765 9.56664L4.37723 11.8171C2.49457 13.7659 2.54906 16.8715 4.49787 18.7542C6.39901 20.5911 9.4132 20.5911 11.3153 18.7542" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 53675 -->
+  <symbol id="external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.63672 18.364L18.3646 5.63611M18.3646 5.63611H11.2939M18.3646 5.63611L18.3643 12.7072" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 802 -->
+  <symbol id="close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 6L18 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 800 -->
+  <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 6.85547C13.5636 9.48764 10.2433 14.2837 8.72078 17.1442C7.74399 15.5051 6.50533 14.0476 5 12.7764" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 374 -->
+  <symbol id="up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(12.000000, 12.000000) rotate(-180.000000) translate(-12.000000, -12.000000) translate(5.500000, 4.000000)" stroke="currentColor" stroke-width="1.5">
+    <line x1="6.7743" y1="15.75" x2="6.7743" y2="0.75"></line>
+    <polyline points="12.7987 9.7002 6.7747 15.7502 0.7497 9.7002"></polyline>
+    </g>
+    </g>
+  </symbol>
+  <!-- 359 -->
+  <symbol id="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(5.500000, 4.000000)" stroke="currentColor" stroke-width="1.5">
+    <line x1="6.7743" y1="15.75" x2="6.7743" y2="0.75"></line>
+    <polyline points="12.7987 9.7002 6.7747 15.7502 0.7497 9.7002"></polyline>
+    </g>
+    </g>
+  </symbol>
+  <!-- 360 -->
+  <symbol id="prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(12.000000, 12.000000) rotate(-270.000000) translate(-12.000000, -12.000000) translate(5.000000, 8.500000)" stroke="currentColor" stroke-width="1.5">
+    <polyline points="14 0 7 7 0 0"></polyline>
+    </g>
+    </g>
+  </symbol>
+  <!-- 364 -->
+  <symbol id="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(12.000000, 12.000000) rotate(-270.000000) translate(-12.000000, -12.000000) translate(5.500000, 4.000000)" stroke="currentColor" stroke-width="1.5">
+    <line x1="6.7743" y1="15.75" x2="6.7743" y2="0.75"></line>
+    <polyline points="12.7987 9.7002 6.7747 15.7502 0.7497 9.7002"></polyline>
+    </g>
+    </g>
+  </symbol>
+  <!-- 60059 -->
+  <symbol id="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.0001 3V4.3719M12.0001 19.6281V21M21 12.0001H19.6281M4.3719 12.0001H3M18.3639 5.63582L17.3938 6.60589M6.60636 17.3938L5.6363 18.3639M18.3639 18.3639L17.3938 17.3938M6.60636 6.60636L5.6363 5.6363" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M12.0002 7.80469C14.3178 7.80469 16.1957 9.68351 16.1957 12.0002C16.1957 14.3178 14.3178 16.1966 12.0002 16.1966C9.68254 16.1966 7.80469 14.3178 7.80469 12.0002C7.80469 9.68351 9.68254 7.80469 12.0002 7.80469Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 59997 -->
+  <symbol id="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M20.9993 12.7168C20.5284 18.6138 14.3619 22.9259 7.99109 20.1248C6.1386 19.3104 4.64222 17.8043 3.84343 15.945C1.11044 9.5878 5.39722 3.48161 11.2738 3C10.7144 5.52381 11.411 8.46988 13.2469 10.3058C15.0838 12.1437 18.2663 13.3327 20.9993 12.7168Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 76575 -->
+  <symbol id="dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7.78216 3H16.2169C19.165 3 21 5.08119 21 8.02638V15.9736C21 18.9188 19.165 21 16.2159 21H7.78216C4.83308 21 3 18.9188 3 15.9736V8.02638C3 5.08119 4.84281 3 7.78216 3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M7.98809 7.98542V7.99076M8.47619 7.98809C8.47619 8.25766 8.25766 8.47619 7.98809 8.47619C7.71853 8.47619 7.5 8.25766 7.5 7.98809C7.5 7.71853 7.71853 7.5 7.98809 7.5C8.25766 7.5 8.47619 7.71853 8.47619 7.98809Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8.02911 15.983V15.9883M8.5172 15.9857C8.5172 16.2552 8.29868 16.4737 8.02911 16.4737C7.75954 16.4737 7.54102 16.2552 7.54102 15.9857C7.54102 15.7161 7.75954 15.4976 8.02911 15.4976C8.29868 15.4976 8.5172 15.7161 8.5172 15.9857Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M15.9705 8.01179V8.01713M16.4586 8.01446C16.4586 8.28403 16.2401 8.50255 15.9705 8.50255C15.7009 8.50255 15.4824 8.28403 15.4824 8.01446C15.4824 7.74489 15.7009 7.52637 15.9705 7.52637C16.2401 7.52637 16.4586 7.74489 16.4586 8.01446Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M11.7732 11.9971V12.0025M12.2613 11.9998C12.2613 12.2694 12.0428 12.4879 11.7732 12.4879C11.5037 12.4879 11.2852 12.2694 11.2852 11.9998C11.2852 11.7302 11.5037 11.5117 11.7732 11.5117C12.0428 11.5117 12.2613 11.7302 12.2613 11.9998Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16.0115 16.0093V16.0147M16.4996 16.012C16.4996 16.2816 16.2811 16.5001 16.0115 16.5001C15.742 16.5001 15.5234 16.2816 15.5234 16.012C15.5234 15.7425 15.742 15.5239 16.0115 15.5239C16.2811 15.5239 16.4996 15.7425 16.4996 16.012Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 54187 -->
+  <symbol id="undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15.0049 19.5L15.8231 18.6429C19.4677 14.8247 16.7614 8.5 11.4829 8.5H6.50488M6.50488 8.5L10.5049 12.5M6.50488 8.5L10.5049 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 54049 -->
+  <symbol id="redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.99488 19.5L8.17669 18.6429C4.53207 14.8247 7.2384 8.5 12.5168 8.5H17.4949M17.4949 8.5L13.4949 12.5M17.4949 8.5L13.4949 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 395 -->
+  <symbol id="download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(2.000000, 3.000000)" stroke="currentColor" stroke-width="1.5">
+    <line x1="16.1427" y1="6.4156" x2="4.1017" y2="6.4156" transform="translate(10.122200, 6.415600) rotate(-270.000000) translate(-10.122200, -6.415600) "></line>
+    <polyline transform="translate(10.122200, 10.972400) rotate(-270.000000) translate(-10.122200, -10.972400) " points="8.6582 8.0564 11.5862 10.9724 8.6582 13.8884"></polyline>
+    <path d="M4,6.617 L4,5.684 C4,3.649 5.649,2 7.685,2 L12.569,2 C14.599,2 16.244,3.645 16.244,5.675 L16.244,16.815 C16.244,18.85 14.594,20.5 12.559,20.5 L7.674,20.5 C5.645,20.5 4,18.854 4,16.825 L4,15.883" transform="translate(10.122000, 11.250000) rotate(-270.000000) translate(-10.122000, -11.250000) "></path>
+    </g>
+    </g>
+  </symbol>
+  <!-- 12792 -->
+  <symbol id="zoom-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20.049 11.4171C20.049 6.76827 16.2807 3 11.6319 3C6.98312 3 3.21484 6.76827 3.21484 11.4171C3.21484 16.0659 6.98312 19.8351 11.6319 19.8351C16.2807 19.8351 20.049 16.0659 20.049 11.4171Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17.3613 17.584L20.7852 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9.40039 11.4175H13.8235" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M11.6123 9.20605L11.6123 13.6291" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 12793 -->
+  <symbol id="zoom-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M11.6319 3C16.2807 3 20.049 6.76827 20.049 11.4171C20.049 16.0659 16.2807 19.8351 11.6319 19.8351C6.98312 19.8351 3.21484 16.0659 3.21484 11.4171C3.21484 6.76827 6.98312 3 11.6319 3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17.3613 17.584L20.7852 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9.40039 11.4175H13.8235" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 54070 -->
+  <symbol id="expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.00195 5L9.00465 9.0027M5.00195 5L5.00995 8.67721M5.00195 5L8.67868 5.00849" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M5 18.9978L9.0027 14.9961M8.6777 18.9905L5.00098 18.9985L5.00898 15.3218" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18.9988 18.9978L14.9961 14.9961M18.9988 18.9978L18.991 15.3208M18.9988 18.9978L15.3222 18.9895" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M19.0007 5.00049L14.998 9.00219M15.3222 5.008L18.999 5L18.991 8.67672" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 53919 -->
+  <symbol id="compare" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17.7962 15.191L21 12.0014L17.7962 8.81079M21 11.9998L15.7476 11.9998" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M6.20386 15.191L3 12.0014L6.20386 8.81079M3 11.9998L8.25247 11.9998" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 19.5L12 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 53725 -->
+  <symbol id="width" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7.55556 15.5557L4 12.0001L7.55556 8.44458" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16.4443 15.5557L19.9999 12.0001L16.4443 8.44458" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M19.943 12H4.00049" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 13622 -->
+  <symbol id="square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M16.2169 3H7.78216C4.84281 3 3 5.08119 3 8.02638V15.9736C3 18.9188 4.83405 21 7.78216 21H16.2159C19.165 21 21 18.9188 21 15.9736V8.02638C21 5.08119 19.165 3 16.2169 3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 54917 -->
+  <symbol id="eyes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.998 19C15.703 19 19.092 16.3746 21 12C19.092 7.62537 15.703 5 11.998 5C8.297 5 4.908 7.62537 3 12C4.908 16.3766 8.297 19 12.002 19H11.998Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M15.0788 12.0052C15.0788 13.6785 13.7008 15.0366 12.0028 15.0366C10.3038 15.0366 8.92578 13.6785 8.92578 12.0052C8.92578 10.3308 10.3038 8.97278 12.0028 8.97278C13.7008 8.97278 15.0788 10.3308 15.0788 12.0052Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 60148 -->
+  <symbol id="wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.76074 14.2765H10.1222C10.9358 14.2765 11.7494 14.5869 12.3691 15.2076C13.6107 16.4492 13.6107 18.461 12.3691 19.7025C11.1275 20.9441 9.1158 20.9441 7.87422 19.7025" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M3 9.01135H11.7822C12.5048 9.01135 13.2273 8.73589 13.7782 8.18497C14.88 7.08313 14.88 5.29602 13.7782 4.19305C12.6764 3.09008 10.8893 3.0912 9.78628 4.19305" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M15 11.9333H18.657C19.257 11.9333 19.856 12.1623 20.314 12.6193C21.229 13.5343 21.229 15.0183 20.314 15.9333C19.399 16.8483 17.915 16.8483 17 15.9333" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 59454 -->
+  <symbol id="stitch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.6444 6.12031C14.8662 6.12031 18.2887 9.54282 18.2887 13.7647C18.2887 17.9866 14.8662 21.4091 10.6444 21.4091C6.4225 21.4091 3 17.9866 3 13.7647C3 9.54282 6.4225 6.12031 10.6444 6.12031Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14.0404 20.6135C14.7198 19.2323 15.0718 17.7131 15.0689 16.1739C15.068 14.0335 14.3847 11.9491 13.1182 10.2235C11.8517 8.49798 10.0681 7.22117 8.02637 6.57856" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M10.2693 21.4003C10.9558 20.7157 11.4995 19.9016 11.869 19.0053C12.2384 18.109 12.4263 17.1482 12.4217 16.1788C12.4218 15.2055 12.2302 14.2417 11.8579 13.3425C11.4855 12.4433 10.9396 11.6262 10.2514 10.938C9.56326 10.2497 8.74625 9.70376 7.84707 9.33127C6.94788 8.95879 5.98414 8.76708 5.01086 8.76708C4.95906 8.76708 4.90726 8.76708 4.85547 8.76708" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M7.02366 20.499C8.13136 19.9664 8.9906 19.0265 9.4221 17.8756C9.8536 16.7247 9.82403 15.4517 9.33956 14.3221C8.85509 13.1924 7.95314 12.2935 6.8219 11.8129C5.69066 11.3322 4.4175 11.3069 3.26807 11.7423" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17.9839 15.9067C17.0757 14.6561 15.8927 13.6306 14.5259 12.9092" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8.4482 13.0361C6.53312 13.5166 4.76906 14.4695 3.31738 15.8078" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9.67535 15.7C8.67816 15.7542 7.70507 16.0269 6.82492 16.4987C5.94478 16.9706 5.17909 17.6301 4.58203 18.4307" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14.0059 6.89775C13.0972 7.27874 12.2493 7.79091 11.4893 8.41791" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16.5298 8.89052C15.3252 9.11209 14.1949 9.63062 13.2412 10.3992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17.8848 11.4138C17.2546 11.4128 16.6305 11.5373 16.049 11.7801C15.4674 12.0229 14.94 12.3791 14.4976 12.8279" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16.3176 8.81903C18.2632 9.22544 20.3124 8.20175 21.1098 6.872C21.962 5.45064 20.8244 3.33411 18.1376 4.11007C14.0615 5.28728 13.6761 2.62766 10.6563 2.59091C8.31679 2.56245 7.83448 5.47189 4.49268 3.24724" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- 60149 -->
+  <symbol id="frequency" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 6.00003C4.0965 6.66667 5.5035 6.66665 6.59999 6C7.69649 5.33334 9.1035 5.33334 10.2 5.99999C11.2965 6.66665 12.7035 6.66665 13.8 5.99999C14.8965 5.33334 16.3035 5.33334 17.4 5.99999C18.4965 6.66665 19.9035 6.66665 21 5.99999" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M3 12C4.0965 12.6667 5.5035 12.6667 6.59999 12C7.69649 11.3333 9.1035 11.3333 10.2 12C11.2965 12.6667 12.7035 12.6667 13.8 12C14.8965 11.3333 16.3035 11.3333 17.4 12C18.4965 12.6667 19.9035 12.6667 21 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M3 18C4.0965 18.6667 5.5035 18.6667 6.59999 18C7.69649 17.3333 9.1035 17.3333 10.2 18C11.2965 18.6667 12.7035 18.6667 13.8 18C14.8965 17.3333 16.3035 17.3333 17.4 18C18.4965 18.6667 19.9035 18.6667 21 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(180 12 12)"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(12.000000, 12.000000) rotate(-270.000000) translate(-12.000000, -12.000000) translate(5.000000, 8.500000)" stroke="currentColor" stroke-width="1.5">
+    <polyline points="14 0 7 7 0 0"></polyline>
+    </g>
+    </g></g>
+  </symbol>
+  <symbol id="height" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(90 12 12)"><path d="M7.55556 15.5557L4 12.0001L7.55556 8.44458" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16.4443 15.5557L19.9999 12.0001L16.4443 8.44458" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M19.943 12H4.00049" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </symbol>
+  <!-- Custom portfolio and Luma Studio controls, on the same 24px grid. -->
+  <symbol id="theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke="none" d="M12 2.75a9.25 9.25 0 0 0 0 18.5Z"/>
+  </symbol>
+  <symbol id="more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></g>
+  </symbol>
+  <symbol id="relief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 8.5c3-7.5 6-7.5 9 0s6 7.5 9 0M3 15.5c3-7.5 6-7.5 9 0s6 7.5 9 0"/>
+  </symbol>
+  <symbol id="fuzz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 19.5h18M6 16c0-2.5-.8-5.2-2.5-7M10 15c.8-4.5-1.8-8 .5-11M14 15c0-4 3.2-5.7 3.2-9M18 16c.3-2 1.5-3 2.6-3.7"/>
+  </symbol>
+  <symbol id="locks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 5c3.6 3.5 4.7 10 4.7 14.5 0-5.5.2-12 3-16M13 7c2.3 4.1 2.8 8 2.8 12.5.2-6.4 2-11.3 5.2-15"/>
+  </symbol>
+  <symbol id="length" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 20h18M5.5 16q0-4 2.5-6M10.5 16q0-7 4-10M16 16c0-5 2-9.5 5-13"/>
+  </symbol>
+  <symbol id="density" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 20h18M4 16l1-8m3 8 1.2-11m2.8 11 1.3-13M16 16l1-10m2.8 10 .9-7"/>
+  </symbol>
+  <symbol id="frizz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 20c5-5-4-10 1-15M11 21c6-7-5-12 1-18M18 20c5-5-4-10 1-15"/>
+  </symbol>
+  <symbol id="thickness" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 19 8 5m2 14 3.5-14h3L13 19Zm7 0 3-12"/>
+  </symbol>
+  <symbol id="shine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 4c.8 5.5 2.8 7.6 8 8.5-5.2.9-7.2 3-8 8.5-.8-5.5-2.8-7.6-8-8.5C7.2 11.6 9.2 9.5 10 4ZM19 3v5m-2.5-2.5h5"/>
+  </symbol>
+  <symbol id="taper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 16.5 7 6c.6-2.1 2.2-3 5-3s4.4.9 5 3l3 10.5c.8 3-1.1 4.5-4 4.5H8c-2.9 0-4.8-1.5-4-4.5ZM10 7h4M8 17h8"/>
+  </symbol>
+  <symbol id="ear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12 4.2 5c.3-1.9 1.5-2.3 3-.9L10 6.5q2-.4 4 0l2.8-2.4c1.5-1.4 2.7-1 3 .9l1.2 7c.9 6-2.9 8.7-9 8.7S2.1 18 3 12ZM9 12v2m6-2v2"/>
+  </symbol>
+  <symbol id="paws" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.2 14C2 9.8 3.2 5 6.2 4.6c3.4-.4 5.2 5 3.6 10.2-1.7 5.5-5.4 4.2-6.6-.8Zm17.6 0C22 9.8 20.8 5 17.8 4.6c-3.4-.4-5.2 5-3.6 10.2 1.7 5.5 5.4 4.2 6.6-.8ZM5 14h3m8 0h3"/>
+  </symbol>
+  <symbol id="gap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 8a1.5 1.5 0 0 1 3 0v8a1.5 1.5 0 0 1-3 0zM18 8a1.5 1.5 0 0 1 3 0v8a1.5 1.5 0 0 1-3 0zM9 12h6m-4-2-2 2 2 2m2-4 2 2-2 2"/>
+  </symbol>
+  <symbol id="eyeY" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 12Q9 2 15.5 12 9 22 2.5 12ZM9 11v2m10.5-8v14m-2-12 2-2 2 2m-4 10 2 2 2-2"/>
+  </symbol>
+  <symbol id="tilt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 19h18M4 19 17 4m-5 7q4.5 2 5 8"/>
+  </symbol>
+  <symbol id="sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 12a7.5 7.5 0 1 1-7-6.5M17.5 2.5c.5 3.1 1.4 4 4.5 4.5-3.1.5-4 1.4-4.5 4.5C17 8.4 16.1 7.5 13 7c3.1-.5 4-1.4 4.5-4.5ZM7 12q.3-1.7 2-2"/>
+  </symbol>
+  <symbol id="blend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15.5 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM21.5 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0Z"/>
+  </symbol>
+  <symbol id="orb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM8.5 11q.5-2 2.5-2.5M3 7V4q0-1 1-1h3m10 18h3q1 0 1-1v-3"/>
+  </symbol>
+  <symbol id="angle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 20h18M4 16A13 13 0 0 1 16 4M12 20l5-9M21 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/>
+  </symbol>
+</svg>

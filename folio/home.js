@@ -1,0 +1,256 @@
+(() => {
+  const $ = sel => document.querySelector(sel);
+  const root = document.documentElement;
+  const blog = $('.blog-cover');
+  function syncBlogCover() {
+    const suffix = root.dataset.theme === 'dark' ? '-dark' : '';
+    blog.querySelector('source').srcset = '/folio/blog-mobile' + suffix + '.webp';
+    blog.querySelector('img').src = '/folio/blog-desktop' + suffix + '.webp';
+  }
+  syncBlogCover();
+  new MutationObserver(syncBlogCover).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  const topBar = () => root.classList.toggle('scrolled',window.scrollY > 12);
+  topBar();
+  window.addEventListener('scroll',topBar,{passive:true});
+  $('luma-pet').addEventListener('keydown',e => { if(e.key === ' ') e.preventDefault(); });
+
+  // Let native scrolling finish first. Only the last part of the approach
+  // is assisted, and moving away from an aligned case always stays free.
+  const caseFrame = $('.case-frame');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const hasScrollEnd = 'onscrollend' in document;
+  let lastY = window.scrollY, startY = lastY, lastTime = 0, speed = 0;
+  let idle = 0, pendingEnd = 0, frame = 0, touching = false;
+
+  function cancelAlignment() {
+    clearTimeout(idle);
+    cancelAnimationFrame(pendingEnd);
+    cancelAnimationFrame(frame);
+    pendingEnd = frame = idle = lastTime = speed = 0;
+    startY = lastY = window.scrollY;
+  }
+
+  function alignWorks() {
+    if (frame || touching || !lastTime) return;
+    const y = window.scrollY;
+    const travel = y - startY;
+    const endSpeed = speed;
+    cancelAlignment();
+    if (reducedMotion.matches || $('dialog[open]') || window.visualViewport?.scale > 1) return;
+    if (y < 12 || y + root.clientHeight >= root.scrollHeight - 2) return;
+    const inset = parseFloat(getComputedStyle(root).scrollPaddingTop);
+    const delta = caseFrame.getBoundingClientRect().top - inset;
+    const distance = Math.abs(delta);
+    // Never reverse a gesture or catch a fast pass through the section.
+    if (travel * delta <= 0 || endSpeed > 1.4 || Math.abs(travel) < 4) return;
+    const radius = Math.max(90, Math.min(130, (root.clientHeight - inset) * .16));
+    if (distance < 2 || distance > Math.min(radius, 24 + Math.abs(travel))) return;
+
+    const duration = 180 + 140 * Math.sqrt(distance / 130);
+    const begin = performance.now();
+    function settle(now) {
+      const t = Math.min(1, Math.max(0, (now - begin) / duration));
+      const progress = 1 - (1 - t) ** 4 * (1 + 4 * t);
+      window.scrollTo({top:y + delta * progress,behavior:'instant'});
+      lastY = startY = window.scrollY;
+      frame = t < 1 ? requestAnimationFrame(settle) : 0;
+    }
+    frame = requestAnimationFrame(settle);
+  }
+
+  function fallbackEnd() {
+    clearTimeout(idle);
+    idle = setTimeout(alignWorks, 120);
+  }
+  if (hasScrollEnd) document.addEventListener('scrollend',()=>{
+    if (!lastTime || frame) return;
+    // Discrete wheel ticks can each emit scrollend. Wait for the next
+    // paint to confirm the position has settled before consuming the samples.
+    cancelAnimationFrame(pendingEnd);
+    pendingEnd = requestAnimationFrame(()=>{
+      pendingEnd = requestAnimationFrame(alignWorks);
+    });
+  });
+  window.addEventListener('scroll',e=>{
+    const y = window.scrollY;
+    const step = y - lastY;
+    if (!step || frame) return;
+    cancelAnimationFrame(pendingEnd);
+    const elapsed = e.timeStamp - lastTime;
+    if (step * (lastY - startY) < 0) {
+      startY = lastY;
+      speed = 0;
+    } else if (lastTime && elapsed > 0 && elapsed < 100) {
+      // Use recent samples in px/ms. A single wheel tick has no duration.
+      speed += (Math.abs(step) / elapsed - speed) * (1 - Math.exp(-elapsed / 45));
+    } else {
+      speed = 0;
+    }
+    lastTime = e.timeStamp;
+    lastY = y;
+    if (!hasScrollEnd && !touching) fallbackEnd();
+  },{passive:true});
+  window.addEventListener('wheel',e=>{
+    if (!e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (frame) cancelAlignment();
+    else if (idle) fallbackEnd();
+  },{passive:true});
+  window.addEventListener('touchstart',()=>{cancelAlignment();touching=true},{passive:true});
+  function releaseTouch(e) {
+    touching = e.touches.length > 0;
+    if (!hasScrollEnd && !touching && lastTime) fallbackEnd();
+  }
+  window.addEventListener('touchend',releaseTouch,{passive:true});
+  window.addEventListener('touchcancel',releaseTouch,{passive:true});
+  for (const event of ['pointerdown','keydown','blur','pagehide']) {
+    window.addEventListener(event,cancelAlignment,{passive:true});
+  }
+  reducedMotion.addEventListener('change',cancelAlignment);
+
+  const email = $('#email').textContent;
+  const message = $('.notice');
+  let noticeTimer;
+  function notify(text) {
+    clearTimeout(noticeTimer);
+    message.textContent = text;
+    message.classList.add('visible');
+    noticeTimer = setTimeout(() => message.classList.remove('visible'),2200);
+  }
+  async function copy(text, success, report = notify) {
+    try { await navigator.clipboard.writeText(text); report(success); return; } catch {}
+    const active = document.activeElement;
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;font-size:16px';
+    ($('#share-menu').open ? $('#share-menu') : document.body).append(field);
+    field.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    field.remove();
+    active?.focus({preventScroll:true});
+    if (ok) report(success);
+    else window.prompt('Copy to clipboard',text);
+  }
+  $('#copy').addEventListener('click',()=>copy(email,'Email copied'));
+  const pet=$('luma-pet');
+  // Dock the same character above the code, preserving its coat and gaze.
+  const code = $('.contact-code');
+  const dock = new IntersectionObserver(([entry]) => {
+    code.classList.toggle('docked',entry.isIntersecting);
+    pet.refresh?.();
+  }, {rootMargin:'-76px 0px -24px 0px'});
+  dock.observe(code);
+  $('.share').addEventListener('click',()=>LumaShare.open(pet));
+  if(LumaShare.received){
+    const note=$('#gift-note');
+    note.querySelector('span').textContent=LumaShare.name?'Meet '+LumaShare.name+'!':'Someone made this Luma for you.';
+    note.hidden=false;
+    pet.boop();
+    const hide=()=>{note.hidden=true};
+    note.querySelector('button').onclick=hide;
+    setTimeout(()=>{
+      if(!note.matches(':focus-within, :hover'))hide();
+      else note.onpointerleave=()=>{if(!note.matches(':focus-within'))hide()};
+    },7500);
+    note.onfocusout=e=>{if(!note.contains(e.relatedTarget))hide()};
+  }
+
+  const rail = $('[data-work-rail]');
+  const dots = [...document.querySelectorAll('[data-work-dot]')];
+  const cards = [...rail.querySelectorAll('[data-project]')];
+  const titles = [...document.querySelectorAll('.titles h3')];
+  const current = () => Number(rail.dataset.index || 0);
+  const dialog = $('#viewer'), shot = $('.shot'), viewerTitle = $('#case-title');
+  const groups = $('#screens').content.children;
+  let project = 0, page = 0, trigger;
+  if (!groups.length) {
+    cards.forEach((card,i) => {
+      card.removeAttribute('aria-haspopup');
+      card.setAttribute('aria-label',card.getAttribute('aria-label') + ' — contact me for the full case study');
+      card.addEventListener('click',e => {
+        if (i !== current() && e.detail !== 0) dots[i].click();
+        else location.hash = 'contacts';
+      });
+    });
+    return;
+  }
+  function change(next) {
+    const screens = groups[project].children;
+    page = (next + screens.length) % screens.length;
+    const img = screens[page].cloneNode();
+    img.draggable = false;
+    shot.replaceChildren(img);
+    shot.scrollTop = 0;
+    $('.viewer-nav p').textContent = img.alt + ' · ' + (page+1) + ' / ' + screens.length;
+  }
+  function open(i) {
+    project = i;
+    trigger = cards[i];
+    dialog.classList.toggle('mobile',groups[i].hasAttribute('data-mobile'));
+    viewerTitle.replaceChildren(...Array.from(titles[i].childNodes,n=>n.cloneNode(true)));
+    const url = trigger.getAttribute('data-case');
+    if (url) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.title = 'Read full case study in Russian';
+      link.append(...viewerTitle.childNodes, $('#case-link-icon').content.cloneNode(true));
+      viewerTitle.append(link);
+    }
+    change(0);
+    dialog.showModal();
+  }
+  cards.forEach((card,i) => {
+    card.addEventListener('click',e => {
+      if (i === current() || e.detail === 0) {
+        window.requestCasePin(e, () => open(i));
+      }
+      else dots[i].click();
+    });
+    card.addEventListener('focus',() => {
+      if (card.matches(':focus-visible') && i !== current()) dots[i].click();
+    });
+  });
+  $('.close').addEventListener('click',()=>dialog.close());
+  $('.prev').addEventListener('click',()=>change(page-1));
+  $('.next').addEventListener('click',()=>change(page+1));
+  dialog.addEventListener('click',e=>{
+    if (e.target === dialog || e.target === shot) dialog.close();
+  });
+  dialog.addEventListener('keydown',e=>{
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      change(page + (e.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  dialog.addEventListener('close',()=>{
+    if (document.activeElement === document.body && trigger?.hasAttribute('data-current')) trigger.focus({preventScroll:true});
+  });
+  let touch;
+  shot.addEventListener('touchstart',e => {
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+  },{passive:true});
+  shot.addEventListener('touchend',e=>{
+    if (!touch) return;
+    const end=e.changedTouches[0], dx=end.clientX-touch.clientX, dy=end.clientY-touch.clientY;
+    touch=null;
+    if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.6) change(page-Math.sign(dx));
+  },{passive:true});
+})();
+
+(() => {
+  const clock = document.querySelector('.intro-zone time');
+  const moscow = new Intl.DateTimeFormat('en-GB', {
+    timeZone:'Europe/Moscow', hour:'2-digit', minute:'2-digit', second:'2-digit'
+  });
+  let timer;
+  function tick() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    const now = new Date();
+    clock.dateTime = now.toISOString();
+    clock.textContent = moscow.format(now);
+    timer = setTimeout(tick, 1000 - now.getMilliseconds());
+  }
+  document.addEventListener('visibilitychange',tick);
+  tick();
+})();
