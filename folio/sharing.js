@@ -98,10 +98,10 @@
           preview.src=image.toDataURL();
           preview.hidden=false;
           if(!isStatic){
-          if(!published.has(tone))published.set(tone,publish(image,gift?'gift':'card',tone));
-          const id=await published.get(tone);
-          if(run!==sequence)return;
-          link.searchParams.set('preview',id);
+            if(!published.has(tone))published.set(tone,publish(image,gift?'gift':'card',tone));
+            const id=await published.get(tone);
+            if(run!==sequence)return;
+            link.searchParams.set('preview',id);
           }
           feedback.textContent='';
         }catch{

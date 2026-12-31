@@ -163,17 +163,6 @@
   const dialog = $('#viewer'), shot = $('.shot'), viewerTitle = $('#case-title');
   const groups = $('#screens').content.children;
   let project = 0, page = 0, trigger;
-  if (!groups.length) {
-    cards.forEach((card,i) => {
-      card.removeAttribute('aria-haspopup');
-      card.setAttribute('aria-label',card.getAttribute('aria-label') + ' — contact me for the full case study');
-      card.addEventListener('click',e => {
-        if (i !== current() && e.detail !== 0) dots[i].click();
-        else location.hash = 'contacts';
-      });
-    });
-    return;
-  }
   function change(next) {
     const screens = groups[project].children;
     page = (next + screens.length) % screens.length;
