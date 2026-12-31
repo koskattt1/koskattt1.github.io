@@ -133,40 +133,47 @@
   }
   $('#copy').addEventListener('click',()=>copy(email,'Email copied'));
   const pet=$('luma-pet');
-  // Fly the live WebGL element. Only the last frame changes its layout anchor.
   const slot = $('.contact-code');
   const headerSize = pet.offsetWidth;
-  let atContacts = false, flight = null, jumpFrame = 0, lastDockY;
+  let atContacts, flight = null, jumpFrame = 0, lastDockY;
 
-  function settlePet() {
-    cancelAnimationFrame(jumpFrame);
-    jumpFrame = 0;
-    flight = null;
+  function anchorPet() {
     slot.classList.toggle('docked', atContacts);
     pet.classList.remove('in-flight');
     pet.style.removeProperty('transform');
-    pet.flightDirection = 0;
+  }
+
+  function settlePet() {
+    flight = pet.leap = null;
+    anchorPet();
     pet.refresh?.();
   }
 
   function jumpTo(contacts, rect, now) {
-    const interrupted = !!flight;
+    const initial = atContacts === undefined;
     atContacts = contacts;
-    if (reducedMotion.matches || document.hidden) return settlePet();
-    // A quick flick can move the old anchor offscreen between two frames.
+    if (initial || reducedMotion.matches || document.hidden) return settlePet();
+
+    // A reversal starts at the currently displayed position, even mid-jump.
     const from = pet.getBoundingClientRect();
-    const outside = from.bottom < 0 || from.top > innerHeight;
-    const startY = outside && lastDockY != null ? lastDockY : from.top + from.height/2;
-    const y = Math.min(innerHeight - from.height/2, Math.max(from.height/2, startY));
-    const distance = Math.abs(y - (contacts ? rect.top + rect.height/2 : headerSize/2));
+    const interrupted = flight && !flight.landed;
+    const outside = from.top >= innerHeight || from.bottom <= 0;
+    const y = outside && lastDockY != null ? lastDockY : from.top + from.height/2;
+    const distance = (contacts ? rect.top + rect.height/2 : headerSize/2) - y;
+    if (Math.abs(distance) < 3) return settlePet();
+
+    const duration = Math.min(460, 125 + 10*Math.sqrt(Math.abs(distance)));
+    const prepare = interrupted || outside ? 0 : contacts ? 85 : 48;
+    // A short push off the header, or a stronger push to reach it again.
+    const launch = interrupted ? Math.max(-.6,Math.min(.6,flight.velocity))*duration
+      : contacts ? -Math.sqrt(48*distance) : 1.9*distance;
     flight = {
       x:from.left + from.width/2, y, size:from.width,
-      start:now, prepare:interrupted || outside ? 0 : 95,
-      duration:Math.min(455, 225 + distance*.32)
+      start:now, prepare, duration, launch, lastY:y, lastTime:now, velocity:0
     };
     slot.classList.remove('docked');
     pet.classList.add('in-flight');
-    pet.flightDirection = contacts ? 1 : -1;
+    pet.leap = {gaze:contacts ? .72 : -.65, tuck:0, stretch:0};
     pet.refresh?.();
   }
 
@@ -174,41 +181,48 @@
     jumpFrame = 0;
     const r = slot.getBoundingClientRect();
     const center = r.top + r.height/2;
-    // Separate thresholds prevent repeated launches near the viewport edge.
-    const inset = r.height*.59 + (atContacts ? 4 : 36);
-    const visible = center < innerHeight - inset && center > 50;
+    // Keep a buffer between entering and leaving so small scrolls don't retrigger it.
+    const visible = center < innerHeight - r.height*.59 - (atContacts ? 0 : 28) && center > 50;
     if (visible !== atContacts) jumpTo(visible,r,now);
     if (visible) lastDockY = center;
     if (!flight) return;
     if (reducedMotion.matches || document.hidden) return settlePet();
 
     const f = flight;
-    const elapsed = now - f.start;
-    const age = elapsed - f.prepare;
-    const landing = Math.max(0, (age - f.duration)/185);
-    if (landing >= 1) return settlePet();
-
-    const t = Math.max(0, Math.min(1, age/f.duration));
-    const targetX = atContacts ? r.left + r.width/2 : root.clientWidth/2;
-    const targetY = atContacts ? center : headerSize/2;
-    const size = atContacts ? r.width*1.18 : headerSize;
-    const ease = t*t*(3-2*t);
-    const arc = Math.sin(Math.PI*t);
-    const bend = Math.min(innerWidth*.14, 96, Math.abs(targetY-f.y)*.22);
-    const x = f.x + (targetX-f.x)*ease + bend*Math.sin(Math.PI*ease);
-    const progress = atContacts ? t*t : t*(2-t);
-    const y = f.y + (targetY-f.y)*progress - Math.min(12,bend*.24)*arc;
-    const width = f.size + (size-f.size)*ease;
-    // Keep the feet planted during anticipation and the damped landing.
-    const crouch = age<0 ? .13*Math.sin(Math.PI*elapsed/f.prepare)**2 : 0;
-    const impact = .21*Math.sin(landing*2*Math.PI)*(1-landing)**2;
-    const squash = crouch + impact - .065*arc;
-    const scale = width/headerSize;
-    const tilt = (atContacts ? 1 : -1)*9*Math.sin(2*Math.PI*t);
-    pet.style.transform = `translate3d(${x-root.clientWidth/2}px,${y-headerSize/2+width*squash*.4}px,0) rotate(${tilt}deg) scale(${scale*(1+squash*.7)},${scale*(1-squash)})`;
-    if (landing && pet.flightDirection) {
-      pet.flightDirection = 0;
-      pet.refresh?.();
+    const age = now - f.start - f.prepare;
+    const leap = pet.leap;
+    if (age >= f.duration) {
+      // Transfer the anchor on first contact. The feet now scroll with the type
+      // while the body absorbs the landing and settles over them.
+      if (!f.landed) {
+        f.landed = true;
+        anchorPet();
+        leap.gaze = leap.tuck = 0;
+        pet.refresh?.();
+      }
+      const t = (age - f.duration)/220;
+      if (t >= 1) return settlePet();
+      leap.stretch = -(atContacts ? .16 : .075)*Math.sin(2*Math.PI*t)*(1-t)**2;
+    } else {
+      const t = Math.max(0,age/f.duration);
+      const progress = t*t*(3-2*t);
+      const targetX = atContacts ? r.left + r.width/2 : root.clientWidth/2;
+      const targetY = atContacts ? center : headerSize/2;
+      const width = atContacts ? r.width*1.18 : headerSize;
+      // Hermite interpolation preserves launch speed and brakes before touchdown.
+      // The destination follows the moving heading until the feet actually land.
+      const delta = targetY-f.y;
+      const arrival = atContacts ? .46*delta : 0;
+      const x = f.x + (targetX-f.x)*progress;
+      const y = f.y + delta*progress + t*(1-t)*((1-t)*f.launch-t*arrival);
+      const scale = (f.size + (width-f.size)*progress)/headerSize;
+      if (now > f.lastTime) f.velocity = (y-f.lastY)/(now-f.lastTime);
+      f.lastY = y;
+      f.lastTime = now;
+      const press = age < 0 ? Math.sin(Math.PI*(1+age/f.prepare))**2 : 0;
+      leap.tuck = Math.sin(Math.PI*t)**2;
+      leap.stretch = .035*leap.tuck - .088*press;
+      pet.style.transform = `translate3d(${x-root.clientWidth/2}px,${y-headerSize/2}px,0) scale(${scale})`;
     }
     queueJump();
   }

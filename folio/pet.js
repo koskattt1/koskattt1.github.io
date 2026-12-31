@@ -120,7 +120,7 @@ function groom(density,full){
   return data.subarray(0,o);
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=1,jump=0,bounce=0,light=1,faceless=false}={}){
+function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=1,jump=0,bounce=0,tuck=0,light=1,faceless=false}={}){
   const u=new Float32Array(68), shade=coats[coat];
   u.set([...(scene?.fill??[1,1,1]),yaw],64);
   u.set([span,size,time,light],0);
@@ -133,6 +133,7 @@ function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=
   u.set([1,1,0,1, 1,1,0,0, 1,.194,0,0, 1,.638,.299,0,
          0,0,0,1, 0,0,0,1, 0,0,0,0, 0,0,0,1],24);
   u.set([1,1,1,.65],56);
+  u[61]=tuck;
   if(style){
     const c=style, base=rgb(c.color), lamp=rgb(c.lamp);
     const [pile,gloss]=[[1,.1],[.28,.18],[0,.78],[0,1.1],[.5,.13],[1.85,.13]][c.material];
@@ -185,6 +186,8 @@ vec3 joint(vec3 q, float m) {
   return q;
 }
 vec3 sculpt(vec3 v,float id) {
+  // Pull the feet up and slightly forward during the leap to the footer.
+  if(id>2.5) v+=vec3(-sign(v.x)*.052,.105,.07)*u[15].y;
   if(u[9].w<.5)return v;
   if(id<.5){
     float y=(v.y-.057)/.883;
@@ -836,7 +839,7 @@ class LumaPet extends HTMLElement {
       }
       const t=now-springStart,b=now-blinkStart;
       p.blink=gentle||b<0||b>166?1:1-.975*sin(b/166*Math.PI)**2;
-      p.bounce=p.jump=0;p.light=1;
+      p.bounce=p.jump=p.tuck=0;p.light=1;
       // Let the orb answer a glance with a single, delayed pulse.
       const pulse=gentle||idleTarget?.orbStart==null?1:min(1,max(0,(now-idleTarget.orbStart-120)/850));
       if(pulse<1)p.light+=.34*sin(Math.PI*pulse)**2;
@@ -846,6 +849,14 @@ class LumaPet extends HTMLElement {
         p.bounce=-.047*Math.exp(-(((t-66)/37)**2))+.021*sin(phase*Math.PI)-.043*Math.exp(-(((t-499)/44)**2));
         p.light=1+.64*Math.exp(-(((t-apex)/128)**2));
       }else if(gentle&&t<250)p.light=1.2;
+      const leap=!gentle && host.leap;
+      if(leap){
+        // The rig pivots at the hips. Offset the body to keep the paws planted.
+        p.bounce+=leap.stretch;
+        p.jump+=.51*leap.stretch;
+        p.tuck=leap.tuck;
+        p.light+=.16*leap.tuck;
+      }
       const moving=abs(x-p.x)+abs(y-p.y)+abs(head*x-p.hx)+abs(head*y-p.hy)
         +.025*(abs(eyeVX)+abs(eyeVY)+abs(vx)+abs(vy))>.001;
       if(!moving){
@@ -859,13 +870,13 @@ class LumaPet extends HTMLElement {
         startJump(clock());
         return;
       }
-      if(moving||pulse<1||(!gentle&&b<166)||t<(gentle?250:670))wake();
+      if(leap||moving||pulse<1||(!gentle&&b<166)||t<(gentle?250:670))wake();
       else if(!gentle)nap=setTimeout(wake,max(1,min(nextBlink,nextLook)-now));
     }
     function updateTarget(){
       restEyes();
-      if(host.flightDirection&&!low.matches){
-        tx=.24;ty=.88*host.flightDirection;
+      if(host.leap?.gaze&&!low.matches){
+        tx=0;ty=host.leap.gaze;
       }else if(glance!==null&&!low.matches){
         tx=.78*glance;ty=sqrt(.94-tx*tx);
       }else if(lastX===null){tx=ty=0;}
@@ -926,7 +937,7 @@ class LumaPet extends HTMLElement {
     minuteTimer=setTimeout(tick,60020-Date.now()%60000);
     cleaners.push(()=>clearTimeout(minuteTimer));
     this.snapshot=(rotation=host.rotation)=>{
-      engine.render({...p,scene:host.scene,yaw:(rotation||0)*Math.PI/180,style:host.appearance,x:0,y:0,hx:0,hy:0,blink:1,jump:0,bounce:0,light:1});
+      engine.render({...p,scene:host.scene,yaw:(rotation||0)*Math.PI/180,style:host.appearance,x:0,y:0,hx:0,hy:0,blink:1,jump:0,bounce:0,tuck:0,light:1});
       const url=host.surface.toDataURL('image/png');
       paint();
       return url;
