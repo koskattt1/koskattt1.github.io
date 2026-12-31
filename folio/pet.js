@@ -122,7 +122,9 @@ function groom(density,full){
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=1,jump=0,bounce=0,tuck=0,light=1,faceless=false}={}){
   const u=new Float32Array(68), shade=coats[coat];
-  u.set([...(scene?.fill??[1,1,1]),yaw],64);
+  const night=!style && scene?.tone==='dark';
+  const fill=night?[.29,.315,.42]:(scene?.fill??[1,1,1]);
+  u.set([...fill,yaw],64);
   u.set([span,size,time,light],0);
   u.set([hx*.425,.093+hy*.145,-.073*hx+.055*hx*hy,jump],4);
   u.set([x*.336,.324-y*.21,blink,bounce],8);
@@ -153,6 +155,11 @@ function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=
     u.set([gloss*c.shine/100,c.material,c.pattern,c.frequency/100],44);
     u.set([...rgb(c.accent),c.blend/100],48);
     u.set([c.wind/100,(c.angle+(scene?.angle??0))*.01745,c.ear/100,c.paws/100],52);
+  }else if(night){
+    // A weak, cool fill leaves the orb as the key light on the default coats.
+    u[53]=scene.angle*Math.PI/180;
+    u[3]*=1.4;
+    u[62]=.09*light; // Diffuse bounce through the pile and onto the skin.
   }
   return u;
 }
@@ -276,7 +283,7 @@ void main() {
     vec3 rim=u[4].rgb;
     vec3 skin=patternColor(root,u[3].rgb,rim);
     float glow=u[0].w*pow(.102/(.103+dot(dd,dd)),2.);
-    vPaint=lift*skin*u[16].rgb+u[9].rgb*glow*.25;
+    vPaint=lift*skin*u[16].rgb+u[9].rgb*(glow*.25+u[15].z/(.13+dot(dd,dd)));
     if(u[11].y>1.5&&u[11].y<4.5){
       // Shade the continuous mesh instead of simulating polished surfaces with stubble.
       float side=sign(root.x);
@@ -390,7 +397,7 @@ void main() {
   float front=max(0.,dot(normalize(toLamp),i1.xyz)+.43);
   float warm=pow(.12/(dd+.087),1.85)*(.235+front*1.04)*u[0].w;
   vec3 glow=u[9].rgb*(.72+.48*i3.z)*warm;
-  alb+=glow*(.86+.25*t);
+  alb+=glow*(.86+.25*t)+u[9].rgb*(u[15].z/(.15+dd));
   // Light from the little porcelain eyes in the dark coat.
   if(id<.5&&i0.z>.28&&u[4].a>.5){
     vec2 gap=abs(i0.xy-u[2].xy);
@@ -590,6 +597,7 @@ function poster(canvas,back) {
   let last=-1;
   return {
     render(p){
+      back.classList.toggle('night',!p.style && p.scene?.tone==='dark');
       if(p.coat!==last){
         back.src=skins[p.coat];
         last=p.coat;
@@ -653,6 +661,8 @@ background:
 .glow{width:53%;height:53%;left:0;top:0;
  background:radial-gradient(closest-side,rgba(255,247,205,.29) 0%,rgba(255,211,136,.20) 32%,rgba(255,184,85,.10) 46%,rgba(255,162,42,.039) 62%,rgba(255,155,25,0) 100%)}
 .glow.lit{background:radial-gradient(closest-side,#fff7,var(--lamp) 12%,transparent 88%);mix-blend-mode:screen}
+img.night{filter:brightness(.42)}
+img.night~.glow{background:radial-gradient(closest-side,#fffbe7 8%,#ffe5a8e6 29%,#ffbf645c 36%,#ffa8381f 62%,transparent)}
 .cast,.pool{inset:0;transform-origin:50% 88%}
 .cast{background:radial-gradient(ellipse 50% 8.5% at 50% 85%,#101125ad,#10112563 40%,#10112515 74%,transparent)}
 .pool{background:
@@ -685,7 +695,7 @@ class LumaPet extends HTMLElement {
   }
   get scene(){
     const {sceneAt,timeOf}=window.LumaThemes;
-    const minutes=timeOf(this.appearance);
+    const minutes=!this.appearance && document.documentElement.dataset.theme==='dark'?0:timeOf(this.appearance);
     if(this.sky?.minutes!==minutes)this.sky=sceneAt(minutes);
     return this.sky;
   }

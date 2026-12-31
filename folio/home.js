@@ -2,17 +2,19 @@
   const $ = sel => document.querySelector(sel);
   const root = document.documentElement;
   const blog = $('.blog-cover');
-  function syncBlogCover() {
+  const pet = $('luma-pet');
+  function syncTheme() {
     const suffix = root.dataset.theme === 'dark' ? '-dark' : '';
     blog.querySelector('source').srcset = '/folio/blog-mobile' + suffix + '.webp';
     blog.querySelector('img').src = '/folio/blog-desktop' + suffix + '.webp';
+    pet.refresh?.();
   }
-  syncBlogCover();
-  new MutationObserver(syncBlogCover).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  syncTheme();
+  new MutationObserver(syncTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
   const topBar = () => root.classList.toggle('scrolled',window.scrollY > 12);
   topBar();
   window.addEventListener('scroll',topBar,{passive:true});
-  $('luma-pet').addEventListener('keydown',e => { if(e.key === ' ') e.preventDefault(); });
+  pet.addEventListener('keydown',e => { if(e.key === ' ') e.preventDefault(); });
 
   // Let native scrolling finish first. Only the last part of the approach
   // is assisted, and moving away from an aligned case always stays free.
@@ -132,7 +134,6 @@
     else window.prompt('Copy to clipboard',text);
   }
   $('#copy').addEventListener('click',()=>copy(email,'Email copied'));
-  const pet=$('luma-pet');
   const slot = $('.contact-code');
   const headerSize = pet.offsetWidth;
   let atContacts, flight = null, jumpFrame = 0, lastDockY;
