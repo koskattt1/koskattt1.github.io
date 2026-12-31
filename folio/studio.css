@@ -14,11 +14,13 @@ h1{font:var(--folio-heading);margin:0}
 #shuffle svg{transform:rotate(-12deg)}
 output{font:var(--folio-caption)}
 .choices img{display:block;width:54px;max-width:94%;aspect-ratio:1;object-fit:contain}
-.choices.shape img{aspect-ratio:210/96}
+.eye-pair{display:block;fill:currentColor;stroke:none}
+.choices .eye-pair{width:48px;height:24px}
 .instruments button{flex-direction:column;gap:6px;font:400 12px/16px var(--font-sans);color:var(--quiet);border-radius:14px}
 .instruments span{display:grid;width:44px;height:44px;place-items:center;border-radius:50%;background:var(--soft)}
 .instruments img{border-radius:22px;max-width:38px;max-height:36px}
 .instruments svg{width:22px;height:22px;stroke-width:1.65}
+.instruments .eye-pair{width:26px;height:13px}
 .instruments .sample{background:var(--sample);box-shadow:inset 0 0 0 1px #8882}
 .instruments [aria-pressed=true]{color:inherit;font-weight:500}
 .instruments [aria-pressed=true] span{outline:1.5px solid currentColor;outline-offset:3px}
@@ -179,7 +181,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .group .row{margin-bottom:6px}
 .choices{position:relative;margin:0}
 .choices button{flex:1 0 78px;padding:4px 2px 6px}
-.choices.shape button{height:82px}
+.choices.shape button{height:82px;gap:8px}
 .slider .ruler{height:76px}
 .color-editor{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 24px}
 .color-editor .row{margin:0}
@@ -212,7 +214,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .hours button:focus-visible{outline-offset:-3px}
 @media(hover:hover){
   body > :is(header,main) button:not(:disabled):hover:not([aria-pressed=true]):not(.swatches button):not(#save),header a:hover{background:var(--selected)}
-  .presets button:hover img,.choices button:hover img{transform:translateY(-3px) scale(1.05)}
+  .presets button:hover img,.choices button:hover :is(img,.eye-pair){transform:translateY(-3px) scale(1.05)}
 }
 @media(max-width:780px){
   header{padding-top:10px}
@@ -247,9 +249,14 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   .choices{gap:5px}
   .choices button{flex-basis:72px}
 }
+@media(max-width:510px){
+  .choices.shape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .choices.shape button{height:54px;gap:3px;border-radius:15px;font-size:12px}
+  .choices.shape .eye-pair{width:42px;height:21px}
+}
 @media(max-width:360px){#tabs button{font-size:12px;padding:0 4px}}
 @media(prefers-reduced-motion:no-preference){
-  .presets img,.choices img{transition:transform .24s ease}
+  .presets img,.choices :is(img,.eye-pair){transition:transform .24s ease}
   button{transition:background-color .2s,box-shadow .2s}
   .group,.day{animation:reveal .22s ease-out}
 

@@ -29,6 +29,7 @@
   const bodyKeys = ['width','height','taper','square','ear'];
   // Keep stored material IDs and thumbnail filenames stable.
   const finishes={Plush:0,Velvet:1,Glaze:2,Knit:4,Shag:5};
+  const {eyeShapes}=pet.constructor;
   const panels = {
     Looks:[],
     Coat:[
@@ -40,7 +41,7 @@
     ],
     Body:[['body','Silhouette',Object.keys(bodies)],['width','Width',76,116],['height','Height',76,111],
       ['taper','Taper',-30,35],['square','Squareness',0,100],['ear','Ear tufts',0,100],['paws','Feet',65,138]],
-    Eyes:[['shape','Eye shape',['Oval','Round','Squircle','Diamond','Happy','Heart']],
+    Eyes:[['shape','Eye shape',eyeShapes.map(([name])=>name)],
       ['iris','Eye color'],['eyes','Size',60,142],['gap','Spacing',73,130],['eyeY','Height',-55,45],
       ['tilt','Tilt',-35,35],['sparkle','Catchlight',0,170]],
     Style:[['pattern','Pattern',['Solid','Dip dye','Stripes','Spots']],['accent','Second color'],
@@ -58,11 +59,26 @@
     svg.append(use);
     return svg;
   }
-  function thumbnail(id){
+  function eyeIcon(index){
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','-32 -16 64 32');
+    svg.setAttribute('aria-hidden','true');
+    svg.classList.add('eye-pair');
+    for(const x of [-17,17]){
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('d',eyeShapes[index][1]);
+      path.setAttribute('transform','translate('+x+' 0)');
+      svg.append(path);
+    }
+    return svg;
+  }
+  function thumbnail(key,index){
+    if(key==='shape')return eyeIcon(index);
     const image=new Image();
     image.alt='';
     image.draggable=false;
-    image.src='/folio/choices/'+id+'.webp';
+    image.src='/folio/choices/'+key+'-'+index+'.webp';
     return image;
   }
   let state={...defaults}, tab='Scene';
@@ -75,6 +91,7 @@
     }
   } catch {}
   if(state.material===3)state.material=finishes.Glaze;
+  if(!Number.isInteger(state.shape)||!eyeShapes[state.shape])state.shape=defaults.shape;
   const equal=(a,b)=>Object.keys(defaults).filter(k=>k!=="sceneTime"&&k!=="syncTime").every(k=>a[k]===b[k]);
   function button(parent,text,action){
     const b=document.createElement('button');
@@ -432,7 +449,7 @@
       const badge=document.createElement('span');
       if(Array.isArray(opts)){
         const index=key==='body'?Math.max(0,Object.values(bodies).findIndex(v=>bodyKeys.every((f,j)=>state[f]===v[j]))):state[key];
-        badge.append(thumbnail(key+'-'+index));
+        badge.append(thumbnail(key,index));
       }else if(opts===undefined){
         badge.className='sample';
         b.style.setProperty('--sample',state[key]);
@@ -461,7 +478,7 @@
           change(body?Object.fromEntries(bodyKeys.map((field,j)=>[field,bodies[name][j]])):{[k]:i});
           $('#controls .choices').children[index].focus({preventScroll:true});
         });
-        b.prepend(thumbnail(k+'-'+i));
+        b.prepend(thumbnail(k,i));
         pressed(b,body?bodyKeys.every((field,j)=>state[field]===bodies[name][j]):state[k]===i);
       });
       const picked=choices.querySelector('[aria-pressed=true]');
@@ -486,7 +503,7 @@
   for(const [name,patch] of Object.entries(looks)){
     const b=button($('.presets'),name,()=>change({...defaults,...patch,sceneTime:state.sceneTime,syncTime:state.syncTime}));
     b.title=name;
-    b.prepend(thumbnail('look-'+name.toLowerCase()));
+    b.prepend(thumbnail('look',name.toLowerCase()));
   }
   $('#undo').onclick=()=>travel(past,future);
   $('#redo').onclick=()=>travel(future,past);
@@ -498,7 +515,7 @@
       if(max!==undefined)next[k]=Math.round(min+Math.random()*(max-min));
     }
     Object.assign(next,{color:pick(colors),accent:pick(colors),lamp:pick(colors.slice(0,-1)),
-      pattern:pick([0,1,2,3]),shape:pick([0,1,2,3,4,5]),material:pick([0,0,1,2,4,4,5,5]),
+      pattern:pick([0,1,2,3]),shape:Math.floor(Math.random()*eyeShapes.length),material:pick([0,0,1,2,4,4,5,5]),
       power:100, density:95, sparkle:100,iris:next.color==='#242439'?'#ffffff':'#181527'});
     change(next);pet.boop();
   };
