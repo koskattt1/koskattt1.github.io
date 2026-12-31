@@ -1,0 +1,73 @@
+.air {
+  position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  opacity:.46;color:var(--scene-accent);contain:strict;--hop:1px;
+}
+body>.air {
+  --margin-end:calc(100% - var(--margin, 10%));
+  mask-image:linear-gradient(to right,#000, #000 calc(var(--margin, 10%)*.7),transparent var(--margin, 10%),
+    transparent var(--margin-end), #000 calc(100% - var(--margin, 10%)*.7),#000)
+}
+[data-theme=dark] body>.air[data-mode=crickets] {color:#ffe6a5}
+@media(max-width:780px){body>.air{--hop:.22px}}
+.sky .air {position:absolute;z-index:1;bottom:auto;height:var(--feet,50%);opacity:.86}
+.sky .air[data-mode=dew] {color:#fff}
+.sky .air[data-mode=pollen] {color:#fff6cf}
+.sky .air[data-mode=crickets] {color:#ffe6a5}
+[data-tone=light] .sky .air[data-mode=crickets] {color:#fff6c9}
+.air i {
+  position:absolute;display:block;opacity:.65;scale:calc(var(--direction)*var(--size)) var(--size);
+  width:3px;height:3px;background:currentColor;border-radius:50%;
+}
+.air .speck {box-shadow:0 0 5px 1px currentColor}
+.air .speck:nth-child(3n) {filter:blur(1.3px);width:5px;height:5px}
+.sky .air[data-mode=pollen] .speck {box-shadow:0 0 5px 1px #f4b75c66}
+.air .dew {
+  width:10px;height:12px;border-radius:0;
+  clip-path:polygon(50% 0,62% 39%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 39%);
+}
+.air .pollen {
+  width:2px;height:5px;border-radius:70% 30%;rotate:28deg;
+}
+.air .pollen:after {
+  content:"";position:absolute;bottom:80%;left:-5px;width:12px;height:12px;
+  background:currentColor;clip-path:polygon(47% 100%,43% 46%,0 31%,40% 37%,12% 6%,45% 31%,50% 0,55% 31%,88% 6%,60% 37%,100% 31%,57% 46%,53% 100%);
+}
+.air .cricket {
+  width:16px;height:12px;background:none;border-radius:0;
+  filter:drop-shadow(0 0 3px currentColor);
+}
+.air .cricket:before {
+  content:"";display:block;width:100%;height:100%;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cellipse cx='9' cy='11' rx='6.6' ry='2.7' transform='rotate(-12 9 11)'/%3E%3Ccircle cx='16' cy='9' r='3.2'/%3E%3Cpath d='M11 12L7 5 4 16H1m12-4-1 4h1m3-5 2 5h2M16 8q0-5 5-7m-4 7q2-4 6-4' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .air i {animation:air-float var(--period) ease-in-out var(--delay) infinite}
+  .air .dew {animation-name:air-glint;animation-duration:calc(var(--period)*.65)}
+  .air .cricket {animation-name:air-hop}
+  .air[data-mode=crickets] .speck {animation-name:air-chirp}
+}
+@keyframes air-float {
+  0%,100% {opacity:0}
+  0% {transform:translate(-10px,18px) rotate(-20deg)}
+  45% {transform:translate(6px,2px) rotate(12deg);opacity:.84}
+  100% {transform:translate(16px,-26px) rotate(-12deg)}
+}
+@keyframes air-glint {
+  0%,73%,100% {opacity:0;transform:translateY(3px) scale(.25)}
+  32% {opacity:1;transform:translateY(-2px) scale(1)}
+}
+@keyframes air-chirp {
+  0%,100% {opacity:.12;transform:translateY(4px)}
+  34%,50% {opacity:.94}
+  42% {opacity:.38}
+  60% {transform:translate(7px,-12px);opacity:.64}
+}
+@keyframes air-hop {
+  0%,100% {opacity:0}
+  13%,74% {opacity:.8}
+  0%,30% {transform:translate(0,0);animation-timing-function:ease-out}
+  32% {transform:translate(calc(var(--hop)*10),-12px) rotate(-15deg);animation-timing-function:ease-in}
+  34%,42% {transform:translate(calc(var(--hop)*20),0);animation-timing-function:ease-out}
+  44% {transform:translate(calc(var(--hop)*27),-6px) rotate(-8deg);animation-timing-function:ease-in}
+  46%,100% {transform:translate(calc(var(--hop)*34),0)}
+}

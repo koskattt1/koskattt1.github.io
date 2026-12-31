@@ -53,24 +53,22 @@ output{font:var(--folio-caption)}
 .ruler .major{height:19px;margin-top:-9.5px;opacity:.6}
 .ruler:after{content:"";height:26px;margin:-13px 0 0 -1px;width:3px;background:#497bf5;opacity:1}
 output:has(span){display:flex;overflow:hidden;font-variant-numeric:tabular-nums}
-.turn{position:absolute;bottom:96px;display:flex;align-items:center;gap:10px;width:min(54%,285px);color:#474d5b}
-.turn output{color:inherit;font-size:12px;width:37px;justify-content:end;position:absolute;right:100%;margin-right:4px}
-
-.day{text-align:center;padding:8px 0 20px}
-.day output{color:inherit;justify-content:center;font-size:36px;letter-spacing:-.025em;font-weight:500;margin:4px 0}
+.turn{
+  position:absolute;display:flex;align-items:center;bottom:8px;width:min(62%,262px);
+  background:var(--glass);border-radius:32px;padding:0 12px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
+}
+.turn output{font-size:12px;width:37px;margin-right:4px;flex:none;justify-content:center}
+.turn .ruler{height:32px}
+.day output{justify-content:center;letter-spacing:-.025em;margin:4px 0;font:var(--folio-heading)}
 .day .ruler{height:68px}
 .day .ruler i{top:23px;height:15px}
 .day .ruler .major{height:24px;padding-top:29px;background:linear-gradient(currentColor 24px,transparent 24px);font:500 11px Inter;text-indent:-7px;opacity:.78}
-.day .ruler:after{top:25px;height:32px;margin-top:-16px}
-.hours{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.hours button{border-radius:16px;padding:6px 6px 10px;background:#f5f5f7;flex-direction:column;gap:1px;font:var(--folio-caption)}
-.hours button:before{content:"";display:block;width:100%;height:52px;border-radius:11px;background:var(--sky);margin-bottom:6px}
-.hours small{opacity:.66;font-variant-numeric:tabular-nums}
-
-.sync{margin-top:24px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
-.sync input{appearance:none;margin:0;background:#dcdee4;width:42px;height:25px;border-radius:20px;padding:3px}
+.day .ruler:after{background:var(--accent);top:25px;height:32px;margin-top:-16px}
+.sync{margin-top:12px;font:var(--folio-caption);display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.sync input{appearance:none;margin:0;background:color-mix(in srgb,var(--ink) 22%,transparent);width:42px;height:25px;border-radius:20px;padding:3px}
 .sync input:before{content:"";display:block;width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002}
-.sync input:checked{background:#232429}
+.sync input:checked{background:var(--accent)}
 .sync input:checked:before{transform:translateX(17px)}
 /* The scene keeps its own lighting, independent of the editor. */
 :root[data-theme=dark] {
@@ -130,16 +128,12 @@ body{
   color:var(--ink);max-width:none;min-height:100dvh;background:#dce9fb;isolation:isolate;
   display:flex;flex-direction:column;--pad:clamp(12px,2vw,32px);
 }
-[data-theme=dark] body,body.night-sky{
-  --ink:#f6f9ff;--quiet:#dbe5fb;--glass:#15244266;--edge:#ecf6ff52;--soft:#d7ebff21;
-  --line:#eef7ff33;--selected:#dfefff44;--accent:#adfaff;background:#19213a;
-}
-body{position:relative}
-.sky,.sky canvas,.motes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sky{z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% 36%,var(--sky-center,#fff),var(--sky-edge,#a9bfdf))}
+body{position:relative;overflow-x:clip}
+.sky,.sky canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sky{z-index:-1;overflow:hidden;background:
+  radial-gradient(ellipse 72% 42% at 50% calc(var(--feet,45%) - 16vh),var(--sky-center,#fff),transparent),
+  linear-gradient(var(--sky-edge,#a9bfdf) calc(var(--feet,45%) - 10vh),var(--floor,#c0d5ec) var(--feet,45%))}
 .sky canvas{opacity:0}
-.motes i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px #fff9;opacity:.55}
-.motes i:nth-child(4n){filter:blur(2px);width:7px;height:7px}
 header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px var(--pad) 0}
 header a,#save,.tools,#send-luma,.panel{
   background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff4,0 6px 24px #2034580e;
@@ -148,16 +142,13 @@ header a,#save,.tools,#send-luma,.panel{
 header a,#save,#send-luma{min-height:42px;padding:0 17px;font-weight:500}
 header a{justify-self:start}
 #save{justify-self:end;background:var(--ink);color:white;border-color:transparent}
-[data-theme=dark] #save,.night-sky #save{color:#17243d}
 main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(--pad) max(var(--pad),env(safe-area-inset-bottom))}
 .stage{position:relative;display:grid;place-items:center;flex:1;width:100%;min-height:278px;padding-bottom:40px;container-type:size;--height:40svh}
 .stage luma-pet{display:block;width:min(94vw,var(--height) - 30px,680px);aspect-ratio:1;cursor:pointer;position:relative}
-.stage:before{content:'';position:absolute;bottom:max(14%,calc(50% - 34vw));width:min(72vw,var(--height));height:14%;border-radius:50%;background:radial-gradient(ellipse,#fff9,transparent 68%);box-shadow:0 0 24px #fff4,inset 0 -1px 1px #fffa;pointer-events:none}
 .tools,#send-luma{position:absolute;top:50%;translate:0 -50%;z-index:1}
 .tools{left:0;display:flex;flex-direction:column;border-radius:32px;padding:3px}
 .tools button{width:40px;height:40px}
 #send-luma{right:0;font:var(--folio-caption)}
-.turn{bottom:7px;color:inherit;width:min(50%,230px)}
 .turn .ruler:after,.slider .ruler:after{background:var(--accent)}
 .panel{
   width:min(100%,900px);position:relative;border-radius:34px;padding:14px 20px 20px;
@@ -173,12 +164,12 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 #tabs button{color:var(--quiet)}
 #tabs [aria-pressed=true]{background:var(--selected);color:var(--ink);box-shadow:0 2px 8px #192e4c10,inset 0 1px 0 var(--edge)}
 .presets,.choices{justify-content:flex-start;gap:10px;margin-top:16px}
-.presets button,.choices button,.hours button{flex:1;min-width:0;flex-direction:column;padding:8px 2px 10px;border-radius:20px;gap:3px;background:var(--soft);color:var(--ink);font:var(--folio-caption)}
+.presets button,.choices button{flex:1;min-width:0;flex-direction:column;padding:8px 2px 10px;border-radius:20px;gap:3px;background:var(--soft);color:var(--ink);font:var(--folio-caption)}
 .presets img{width:min(100%,96px);aspect-ratio:1;object-fit:contain}
 :is(.presets,.choices,.hours) [aria-pressed=true]{background:var(--selected);box-shadow:inset 0 0 0 1.5px var(--edge),0 4px 14px #24315c14;font-weight:500}
 .presets [aria-pressed=true]:after{content:'';width:5px;height:5px;border-radius:50%;background:var(--accent);position:absolute;top:12px;right:12px}
 .presets button{position:relative}
-.instruments,.choices,.hours{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.instruments,.choices{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .instruments{position:relative;gap:6px;margin:8px 0;padding:6px 4px}
 .instruments button{flex:1 0 66px}
 .instruments span{width:38px;height:38px}
@@ -197,12 +188,27 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .swatches button{width:min(9%,38px)}
 .hex input{color:var(--ink)}
 .day{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:10px 0 0}
-.day output{font:var(--folio-heading)}
 .day .ruler{grid-column:1/-1}
-.hours{display:flex;gap:6px}
-.hours button{flex:1 0 96px}
-.hours button:before{height:26px;margin-bottom:2px}
-.sync{margin-top:12px;font:var(--folio-caption)}
+.day>div:first-child{display:flex;align-items:center;gap:12px}
+.theme-preview{display:flex}
+.theme-preview i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1.5px var(--scene-page);background:var(--scene-sky)}
+.theme-preview i+i{margin-left:-4px}
+.theme-preview i:nth-child(2){background:var(--scene-base)}
+.theme-preview i:nth-child(3){background:var(--accent)}
+.theme-preview i:nth-child(4){background:var(--ink)}
+.hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:2px}
+.hours button{
+  background:var(--soft);border-radius:18px;gap:3px;padding:10px 2px;flex-direction:column;
+  color:var(--ink);font:var(--folio-caption)
+}
+.hours button:before{
+  content:"";width:34px;aspect-ratio:1;border-radius:50%;margin-bottom:3px;
+  background:radial-gradient(circle at 56% 44%,var(--sun) 0 15%,#fff4 18%,transparent 42%),var(--sky);
+  box-shadow:inset 0 0 0 1px #0001,0 1px 3px #11203413
+}
+.hours small{color:var(--quiet);font:400 11px/14px var(--font-sans);font-variant-numeric:tabular-nums}
+.hours button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.hours button:focus-visible{outline-offset:-3px}
 @media(hover:hover){
   body > :is(header,main) button:not(:disabled):hover:not([aria-pressed=true]):not(.swatches button):not(#save),header a:hover{background:var(--selected)}
   .presets button:hover img,.choices button:hover img{transform:translateY(-3px) scale(1.05)}
@@ -213,15 +219,11 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   header a{padding:0;width:40px}
   #save{font:var(--folio-caption);padding:0 12px}
   .stage{min-height:236px}
-  .stage luma-pet{width:min(85vw,var(--height) - 65px)}
   .tools,#send-luma{top:12px;translate:0}
   .tools{flex-direction:row;padding:0}
   .tools button{width:36px;height:36px}
   #send-luma{padding:0 12px;min-height:38px}
-  .stage{padding-top:42px}
 
-  .turn{bottom:0}
-  .stage:before{bottom:max(11%,calc(50% - 39vw))}
   .panel{border-radius:26px;padding:10px 12px 12px}
   #tabs{position:static;translate:none;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
   #tabs button{flex:1;padding:0 6px}
@@ -246,8 +248,6 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 }
 @media(max-width:360px){#tabs button{font-size:12px;padding:0 4px}}
 @media(prefers-reduced-motion:no-preference){
-  .motes i{animation:drift 10s ease-in-out infinite alternate}
-  @keyframes drift{from{transform:translate(-8px,18px);opacity:.12}to{transform:translate(10px,-22px);opacity:.88}}
   .presets img,.choices img{transition:transform .24s ease}
   button{transition:background-color .2s,box-shadow .2s}
   .group,.day{animation:reveal .22s ease-out}
@@ -272,7 +272,6 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 @media(max-height:659px) and (max-width:780px){
   header{padding-top:4px}
   .stage{min-height:206px}
-  .stage:before{bottom:16%}
   .panel{padding-block:6px}
   .actions{margin:0}
   .actions button,#tabs button{min-height:32px}
@@ -282,76 +281,43 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   .group .row{margin-bottom:0}
   .day{padding:0}
   .day .ruler{height:54px}
-  .hours button{padding-block:4px}
   .sync{margin-top:6px}
 }
 
-/* The landscape determines the dock's glass tint and the saved site palette. */
-.sky{background-size:cover;background-position:center}
-body[data-place]:not([data-place=studio]){
-  --ink:var(--scene-ink);
-  --accent:var(--scene-accent);
+/* Reflect the selected hour in the glass, independently of the site toggle. */
+body[data-tone]{
+  --ink:var(--scene-ink);--accent:var(--scene-accent);
   --quiet:color-mix(in srgb,var(--ink) 80%,var(--scene-page));
-  --glass:color-mix(in srgb,var(--scene-page) 72%,transparent);
+  --glass:color-mix(in srgb,var(--scene-page) 60%,transparent);
   --line:color-mix(in srgb,var(--ink) 14%,transparent);
-  --soft:#ffffff58;--edge:#fffc;--selected:#fffffff0;
+  --soft:#ffffff58;--edge:#ffffffaa;--selected:#fffffff0;
   background:var(--scene-page);color-scheme:light
 }
-body[data-tone=dark]:not([data-place=studio]){
-  --soft:#ffffff1a;--edge:#ffffff52;--selected:#ffffff35;color-scheme:dark
+body[data-tone=dark]{
+  --soft:#ffffff14;--edge:#ffffff38;--selected:#ffffff29;color-scheme:dark
 }
-body[data-place]:not([data-place=studio]) #save{color:var(--scene-page);background:var(--scene-ink)}
-body[data-place]:not([data-place=studio]) .stage:before{display:none}
-body[data-place]:not([data-place=studio]) .panel{
-  background:color-mix(in srgb,var(--scene-page) 80%,transparent);
+body[data-tone] #save{color:var(--scene-page);background:var(--scene-ink)}
+body[data-tone] .panel{
+  background:color-mix(in srgb,var(--scene-page) 70%,transparent);
   backdrop-filter:blur(12px) saturate(128%);-webkit-backdrop-filter:blur(12px) saturate(128%)
 }
-body[data-place]:not([data-place=studio]) dialog{
+body[data-tone] dialog{
   --page:var(--scene-page);--ink:var(--scene-ink);--text:var(--ink);
   --secondary:color-mix(in srgb,var(--ink) 74%,var(--scene-page));
   --line:color-mix(in srgb,var(--ink) 9%,var(--scene-page))
 }
-body[data-place]:not([data-place=studio]) .turn{
-  background:var(--glass);border-radius:32px;gap:0;padding:0 12px;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(62%,262px);bottom:6px
-}
-body[data-place]:not([data-place=studio]) .turn output{position:static;flex:none;justify-content:center}
-body[data-place]:not([data-place=studio]) .turn .ruler{height:32px}
-body[data-place]:not([data-place=studio]) h1{text-shadow:0 0 14px var(--scene-page),0 0 4px var(--scene-page)}
-body[data-place]:not([data-place=studio]) .motes{opacity:.55}
-body[data-place=lantern] .motes i{background:#fff3b6;box-shadow:0 0 6px 3px #ffad4966}
-body[data-place]:not([data-place=studio]) .ruler:after{background:var(--scene-accent)}
-body[data-place]:not([data-place=studio]) .sync input:checked{background:var(--scene-accent)}
 #ready:not(.unsaved) .ready-bar p:before{
   content:"";width:15px;aspect-ratio:1;flex:none;border-radius:50%;background:var(--scene-dot);box-shadow:inset 0 0 0 1px #0001
 }
-.scene-options{display:flex;align-items:center;gap:18px;margin:12px 4px;font:var(--folio-caption)}
-.scene-options button{color:var(--quiet);position:relative;border-radius:6px}
-.scene-options button[aria-pressed=true]{color:var(--ink);font-weight:500}
-.scene-options button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;height:2px;width:100%;background:var(--accent);border-radius:2px}
-.theme-preview{display:flex;align-items:center;margin-left:auto;color:var(--quiet)}
-.theme-preview i{display:block;width:18px;height:18px;margin-left:-3px;border-radius:50%;box-shadow:0 0 0 1px var(--scene-page),inset 0 0 0 1px #0001}
-.theme-preview i:first-child{margin-left:12px}
-.landscapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:4px}
-.landscapes button{position:relative;flex-direction:column;border-radius:18px;background:var(--soft);font:var(--folio-caption);padding:4px 4px 10px;color:var(--quiet)}
-.landscapes button span{width:100%;height:122px;background:center/cover;border-radius:14px}
-.landscapes button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px;background:var(--selected);color:var(--ink);font-weight:500}
-.landscapes button:focus-visible{box-shadow:0 0 0 5px var(--selected)}
-#controls:has(> .scene-options) .day{padding:0}
-#controls:has(.day) .scene-options{margin-block:6px}
 @media(max-width:780px){
-  .scene-options{margin:4px 2px 6px;gap:14px}
-  .theme-preview{font-size:0}
-  .landscapes{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:3px}
-  .landscapes button{grid-column:span 2;border-radius:14px;padding:3px 3px 5px;gap:4px;font-size:12px}
-  .landscapes button:nth-last-child(-n+2){grid-column:span 3}
-  .landscapes button span{height:57px;border-radius:11px}
-  .theme-preview i{width:16px;height:16px}
+  .hours{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .hours button{flex-direction:row;gap:6px;padding:7px 0;border-radius:15px;font-size:12px}
+  .hours button:before{width:25px;flex:none;margin:0}
+  .hours small{display:none}
+  .stage{padding:42px 0 52px}
+  .stage luma-pet{width:min(84vw,var(--height) - 90px)}
 }
-@media(max-height:659px) and (max-width:780px){
-  .scene-options{margin-block:2px 5px}
-  .scene-options button{min-height:30px}
-  .landscapes button span{height:42px}
-  .landscapes button{gap:2px}
-  .landscapes{gap:7px}
+@media(max-width:370px){
+  .hours button{font-size:11px;gap:3px}
+  .hours button:before{width:19px}
 }

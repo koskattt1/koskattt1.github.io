@@ -1,19 +1,46 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="/favicon.png?v=2" type="image/png" sizes="64x64"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" sizes="180x180"><meta name="theme-color" content="#ffffff"><script>
   (() => {
-    // Sampled from the landscape plates. Paper, ink and accents are adjusted
-    // for legibility. The Studio preview and the saved theme share this table.
-    const places = {
-      meadow: { name:'Meadow', tone:'light', page:'#f3f7e6', ink:'#203817', accent:'#49661e',
-        colors:['#95c9fb','#cdd56d','#738d34','#ffc432'], minutes:840, focus:.10, ground:.65 },
-      cove: { name:'Cove', tone:'light', page:'#eaf7ff', ink:'#112f50', accent:'#135da7',
-        colors:['#78b7f8','#55b2d4','#205ca8','#ffcc39'], minutes:660, focus:.1, ground:.70 },
-      lantern: { name:'Lantern', tone:'dark', page:'#0c282d', ink:'#e6fff4', accent:'#ffba61',
-        colors:['#0c3946','#378e8b','#ffb442','#d8641c'], minutes:1260, focus:.04, ground:.67 },
-      snow: { name:'Snowfall', tone:'dark', page:'#30213f', ink:'#fff0f8', accent:'#ffbdab',
-        colors:['#9272b1','#c8a5d9','#f39294','#fec786'], minutes:1050, focus:.94, ground:.66 },
-      studio: { name:'Studio', tone:'light', page:'#f0f2ff', ink:'#222846', accent:'#5252ae',
-        colors:['#85ceff','#8779ff','#ffa9d9','#fff9df'], minutes:840 }
-    };
+    // One clock drives the model, the studio floor and the saved portfolio.
+    const hours = [
+      // hour, name, wall, light, floor, paper, ink, accent, RGB fill, angle, orb gain
+      [0, 'Night', '#10162f','#384c80','#202e53','#101930','#eef4ff','#a8c6ff', .39,.49,.74,-30,1.95],
+      [4, 'Night', '#1d2345','#665e88','#3d4164','#191e37','#f2f2ff','#c6c5ff', .52,.55,.76,12,1.67],
+      [6, 'Dawn', '#dea8b8','#ffe6c6','#ecc3b4','#fff2ec','#412531','#933854', 1,.78,.78,48,1.33],
+      [10,'Morning','#adcfd2','#fffce5','#c3dad0','#f1f8f2','#153637','#146361', 1,.97,.92,21,.86],
+      [14,'Day', '#a5c8ed','#f6fbff','#c0d5ec','#eff6ff','#192e50','#245799', 1,1,1,0,1],
+      [18,'Golden hour','#e39979','#ffe6ae','#eac199','#fff4e2','#442818','#91421e', 1.1,.78,.52,-67,1.23],
+      [21,'Twilight','#3a305e','#ad89ac','#604c77','#261e3c','#fff3ff','#f6bcde', .73,.64,.92,-55,1.67]
+    ];
+    const presets = hours.filter(([h]) => h !== 4).map(([hour,name]) => ({minutes:hour*60, name}));
+    presets.push(presets.shift());
+    function tint(from, to, weight) {
+      return '#' + [1,3,5].map(i => {
+        const a = parseInt(from.slice(i,i+2),16), b = parseInt(to.slice(i,i+2),16);
+        return Math.round(a+(b-a)*weight).toString(16).padStart(2,'0');
+      }).join('');
+    }
+    function timeOf(look, now = new Date()) {
+      if (look?.syncTime) return now.getHours()*60+now.getMinutes();
+      const m = look?.sceneTime;
+      return Number.isInteger(m) && m>=0 && m<1440 ? m : 840;
+    }
+    function sceneAt(minutes) {
+      const hour = minutes/60;
+      const a = hours.findLast(row => row[0]<=hour);
+      const b = hours.find(row => row[0]>hour) || hours[0];
+      const t = (hour-a[0])/((b[0]||24)-a[0]);
+      const weight = t*t*(3-2*t);
+      const sky = i => tint(a[i],b[i],weight);
+      const [r,g,blue,angle,glow] = a.slice(8).map((v,i) => v+(b[i+8]-v)*weight);
+      // Switch paper and ink together at twilight to preserve text contrast.
+      const dark = h => h<5 || h>=19.5;
+      const ui = i => dark(a[0])===dark(b[0]) ? sky(i) : weight<.5 ? a[i] : b[i];
+      const name = (weight<.5 ? a : b)[1];
+      const air = hour<5 || hour>=18 ? 'crickets' : hour<11 ? 'dew' : 'pollen';
+      return {minutes, name, air, tone:dark(hour)?'dark':'light',
+        edge:sky(2), center:sky(3), floor:sky(4), page:ui(5), ink:ui(6), accent:ui(7),
+        fill:[r,g,blue], angle, glow};
+    }
     const root = document.documentElement;
     const meta = document.querySelector('meta[name="theme-color"]');
     const key = 'ck.theme.override', modeKey = 'ck.theme.personal', lookKey = 'ck.luma.v1';
@@ -33,11 +60,18 @@
         else localStorage.removeItem(modeKey);
       } catch {}
     }
-    function palette(el, place) {
-      for (const name of ['page','ink','accent']) el.style.setProperty('--scene-'+name, place[name]);
-      el.style.setProperty('--scene-dot','linear-gradient(135deg,'+place.colors.join(',')+')');
+    function palette(el, scene, look) {
+      const coat = /^#[0-9a-f]{6}$/i.test(look.color) ? look.color : scene.edge;
+      const lamp = /^#[0-9a-f]{6}$/i.test(look.lamp) ? look.lamp : scene.center;
+      const page = tint(scene.page,coat,.04);
+      const sky = tint(scene.edge,coat,.23);
+      const base = tint(scene.floor,lamp,.12);
+      const colors = {page, ink:scene.ink, accent:scene.accent, sky, base,
+        dot:'linear-gradient(145deg,'+[scene.edge,coat,lamp].join(',')+')'};
+      for (const [k,v] of Object.entries(colors)) el.style.setProperty('--scene-'+k,v);
+      return page;
     }
-    window.LumaThemes = {places, palette, lookKey, get look(){ return enabled ? saved : null; }};
+    window.LumaThemes = {presets, sceneAt, timeOf, palette, lookKey, get look(){ return enabled ? saved : null; }};
     function update(choice) {
       const now = new Date();
       const hour = now.getHours();
@@ -52,14 +86,13 @@
           else localStorage.removeItem(key);
         } catch {}
       }
-      const id = Object.hasOwn(places, saved?.background) ? saved.background : 'studio';
-      const place = places[id];
-      if (saved) palette(root, place);
-      if (enabled) root.dataset.personal = id;
+      const scene = sceneAt(timeOf(saved,now));
+      const page = saved && palette(root,scene,saved);
+      if (enabled) root.dataset.personal = scene.air;
       else delete root.dataset.personal;
-      const theme = enabled ? place.tone : manual?.until === +next ? manual.theme : automatic;
+      const theme = enabled ? scene.tone : manual?.until === +next ? manual.theme : automatic;
       if (root.dataset.theme !== theme) root.dataset.theme = theme;
-      meta.content = enabled ? place.page : theme === 'dark' ? '#141415' : '#ffffff';
+      meta.content = enabled ? page : theme === 'dark' ? '#141415' : '#ffffff';
       if (toggle) {
         toggle.setAttribute('aria-pressed', String(theme === 'dark'));
         toggle.title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
@@ -68,11 +101,11 @@
       if (personalButton) {
         personalButton.hidden = !saved;
         personalButton.setAttribute('aria-pressed',String(enabled));
-        personalButton.setAttribute('aria-label',place.name+' theme');
-        personalButton.title = enabled ? 'Restore previous theme' : 'Use '+place.name+' theme';
+        personalButton.setAttribute('aria-label',scene.name+' theme');
+        personalButton.title = enabled ? 'Restore previous theme' : 'Use '+scene.name+' theme';
       }
       clearTimeout(timer);
-      timer = setTimeout(update, Math.min(60000, next - now + 10));
+      timer = setTimeout(update, 60020 - (+now % 60000));
     }
     function sync() {
       const before = window.LumaThemes.look;
@@ -103,5 +136,5 @@
     window.addEventListener('pageshow',sync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   })();
-</script><title>Luma Studio — Constantine Kataev</title><link rel="stylesheet" href="/folio/studio.css?v=a0f4c07075d1"><link rel="stylesheet" href="/folio/sharing.css?v=738b1ad9f7cb"><style>@font-face{font-family:Inter;src:url(/folio/inter.woff2)format("woff2");font-weight:100 900;font-display:swap}html:root{--font-sans:Inter, -apple-system, sans-serif;--folio-body:400 18px/1.4 var(--font-sans);--folio-heading:500 18px/1.4 var(--font-sans);--folio-label:400 15px/1.4 var(--font-sans);--folio-action:500 15px/1.4 var(--font-sans);--folio-caption:400 13px/1.4 var(--font-sans);-webkit-font-smoothing:antialiased}
-</style><script type="module" src="/_astro/page.D6Rx8f8Z.js"></script></head><body><div class="sky" aria-hidden="true"><canvas></canvas><div class="motes"></div></div><header><a href="/#contacts" aria-label="Back to portfolio"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#back"></use></svg><span>Portfolio</span></a><h1>Luma Studio</h1><button id="save">Save Luma</button></header><main><section class="stage" aria-label="Preview"><div class="tools"><button id="undo" aria-label="Undo" title="Undo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#undo"></use></svg></button><button id="redo" aria-label="Redo" title="Redo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#redo"></use></svg></button><button id="download" aria-label="Download PNG" title="Download PNG"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#download"></use></svg></button></div><luma-pet studio="true" coat="frost" tabindex="0" role="button" aria-label="Make Luma jump"></luma-pet><button id="send-luma" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#share"></use></svg>Share Luma</button><p id="message" role="status"></p></section><section class="panel" aria-label="Customize Luma"><div class="actions"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#dice"></use></svg>Surprise me</button><button id="reset">Reset</button></div><div id="tabs" role="group" aria-label="Settings"></div><div class="presets" aria-label="Looks"></div><div id="controls"></div></section></main><dialog id="ready" aria-label="Your Luma is ready" aria-describedby="saved-status"><div class="ready-bar"><p role="status" id="saved-status"></p><button id="close-ready" aria-label="Close" autofocus><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#close"></use></svg></button></div><img id="saved-pet" alt="Your Luma" width="152" height="152"><div class="nickname"><input id="nickname" type="text" placeholder="Name your Luma" aria-label="Name your Luma" maxlength="24" autocomplete="off"><button id="suggest" aria-label="Suggest a name" title="Suggest a name"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#dice"></use></svg></button></div><button id="share-saved"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#share-filled"></use></svg>Share Luma</button><div class="exports"><button id="get-png"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#download"></use></svg>Save PNG</button><button id="sticker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H9q-6 0-6-6V9q0-6 6-6h6q6 0 6 6v3q0 1.7-1.2 2.9l-4.9 4.9A4 4 0 0 1 12 21Z"></path><path d="M13 20.8V17q0-4 4-4h3.8"></path></svg>Make sticker</button></div><nav class="ready-links" aria-label="Portfolio"><a href="/#projects"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#back"></use></svg>Back to projects</a><a href="mailto:constantinekataev@gmail.com">Let’s talk <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#external"></use></svg></a></nav></dialog><dialog data-static="true" id="share-menu" aria-labelledby="share-title"><div class="share-heading"><h3 id="share-title">Share Luma</h3><button type="button" aria-label="Close" data-dismiss><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#close"></use></svg></button></div><div class="gift-preview"><img class="portrait" alt="Your Luma" hidden></div><div class="share-actions"><button type="button" data-link autofocus><span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#link"></use></svg></span>Copy link</button><a data-telegram target="_blank" rel="noopener noreferrer"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 11 20.4 3.6Q22.6 2.8 22 5.4L19.2 20Q19 21.7 17.2 20.6L10.5 15.6Q9.7 15 10.7 14L17.2 7.9Q17.8 7.2 16.9 7.7L7.8 13.5Q7 14 6 13.7L2 12.5Q.1 11.9 2 11Z"></path></svg></span>Telegram</a><a data-whatsapp target="_blank" rel="noopener noreferrer"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 17A9.5 9.5 0 1 1 7 20.3L2 22Z"></path><path fill="currentColor" stroke="none" d="M8 6.7q1-.3 1.4.7l1 2q.3.6-.7 1.6 1 2.3 3.6 3.5 1-1.6 1.7-1.2l2.1 1q.8.4.3 1.6-1 2.7-5.5.4-3.4-1.8-5-5.2Q5.6 8.4 8 6.7"></path></svg></span>WhatsApp</a><button type="button" data-native hidden><span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#more"></use></svg></span>More</button></div><p data-local hidden>This link only works on this device.</p><p role="status" data-feedback></p></dialog><script src="/folio/sharing.js?v=4536e845f236"></script><script src="/folio/pet.js?v=c8b73992a616"></script><script src="/folio/glass.js?v=4f1882bc60d9"></script><script src="/folio/studio.js?v=2a5cf7eda495"></script><script src="/folio/studio-motion.js?v=130aef161182"></script></body></html>
+</script><link rel="stylesheet" href="/folio/air.css?v=2b583162ef16"><script defer src="/folio/air.js?v=afbfc7e9ba6d"></script><title>Luma Studio — Constantine Kataev</title><link rel="stylesheet" href="/folio/studio.css?v=67f6f64118d5"><link rel="stylesheet" href="/folio/sharing.css?v=738b1ad9f7cb"><style>@font-face{font-family:Inter;src:url(/folio/inter.woff2)format("woff2");font-weight:100 900;font-display:swap}html:root{--font-sans:Inter, -apple-system, sans-serif;--folio-body:400 18px/1.4 var(--font-sans);--folio-heading:500 18px/1.4 var(--font-sans);--folio-label:400 15px/1.4 var(--font-sans);--folio-action:500 15px/1.4 var(--font-sans);--folio-caption:400 13px/1.4 var(--font-sans);-webkit-font-smoothing:antialiased}
+</style><script type="module" src="/_astro/page.D6Rx8f8Z.js"></script></head><body><div class="sky" aria-hidden="true"><canvas></canvas></div><header><a href="/#contacts" aria-label="Back to portfolio"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#back"></use></svg><span>Portfolio</span></a><h1>Luma Studio</h1><button id="save">Save Luma</button></header><main><section class="stage" aria-label="Preview"><div class="tools"><button id="undo" aria-label="Undo" title="Undo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#undo"></use></svg></button><button id="redo" aria-label="Redo" title="Redo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#redo"></use></svg></button><button id="download" aria-label="Download PNG" title="Download PNG"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#download"></use></svg></button></div><luma-pet studio="true" coat="frost" tabindex="0" role="button" aria-label="Make Luma jump"></luma-pet><button id="send-luma" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#share"></use></svg>Share Luma</button><p id="message" role="status"></p></section><section class="panel" aria-label="Customize Luma"><div class="actions"><button id="shuffle"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#dice"></use></svg>Surprise me</button><button id="reset">Reset</button></div><div id="tabs" role="group" aria-label="Settings"></div><div class="presets" aria-label="Looks"></div><div id="controls"></div></section></main><dialog id="ready" aria-label="Your Luma is ready" aria-describedby="saved-status"><div class="ready-bar"><p role="status" id="saved-status"></p><button id="close-ready" aria-label="Close" autofocus><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#close"></use></svg></button></div><img id="saved-pet" alt="Your Luma" width="152" height="152"><div class="nickname"><input id="nickname" type="text" placeholder="Name your Luma" aria-label="Name your Luma" maxlength="24" autocomplete="off"><button id="suggest" aria-label="Suggest a name" title="Suggest a name"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#dice"></use></svg></button></div><button id="share-saved"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#share-filled"></use></svg>Share Luma</button><div class="exports"><button id="get-png"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#download"></use></svg>Save PNG</button><button id="sticker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H9q-6 0-6-6V9q0-6 6-6h6q6 0 6 6v3q0 1.7-1.2 2.9l-4.9 4.9A4 4 0 0 1 12 21Z"></path><path d="M13 20.8V17q0-4 4-4h3.8"></path></svg>Make sticker</button></div><nav class="ready-links" aria-label="Portfolio"><a href="/#projects"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#back"></use></svg>Back to projects</a><a href="mailto:constantinekataev@gmail.com">Let’s talk <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#external"></use></svg></a></nav></dialog><dialog data-static="true" id="share-menu" aria-labelledby="share-title"><div class="share-heading"><h3 id="share-title">Share Luma</h3><button type="button" aria-label="Close" data-dismiss><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#close"></use></svg></button></div><div class="gift-preview"><img class="portrait" alt="Your Luma" hidden></div><div class="share-actions"><button type="button" data-link autofocus><span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#link"></use></svg></span>Copy link</button><a data-telegram target="_blank" rel="noopener noreferrer"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 11 20.4 3.6Q22.6 2.8 22 5.4L19.2 20Q19 21.7 17.2 20.6L10.5 15.6Q9.7 15 10.7 14L17.2 7.9Q17.8 7.2 16.9 7.7L7.8 13.5Q7 14 6 13.7L2 12.5Q.1 11.9 2 11Z"></path></svg></span>Telegram</a><a data-whatsapp target="_blank" rel="noopener noreferrer"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 17A9.5 9.5 0 1 1 7 20.3L2 22Z"></path><path fill="currentColor" stroke="none" d="M8 6.7q1-.3 1.4.7l1 2q.3.6-.7 1.6 1 2.3 3.6 3.5 1-1.6 1.7-1.2l2.1 1q.8.4.3 1.6-1 2.7-5.5.4-3.4-1.8-5-5.2Q5.6 8.4 8 6.7"></path></svg></span>WhatsApp</a><button type="button" data-native hidden><span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle"><use href="/folio/icons.svg#more"></use></svg></span>More</button></div><p data-local hidden>This link only works on this device.</p><p role="status" data-feedback></p></dialog><script src="/folio/sharing.js?v=4536e845f236"></script><script src="/folio/pet.js?v=e6a1bf6693fc"></script><script src="/folio/glass.js?v=bfa2324bdd93"></script><script src="/folio/studio.js?v=058f100cb219"></script><script src="/folio/studio-motion.js?v=130aef161182"></script></body></html>

@@ -349,8 +349,4 @@ dialog.mobile .shot img { width: auto; height: auto; max-height: calc(100vh - va
 [data-personal] .intro-copy a span { text-decoration-color:var(--dim) }
 [data-personal] :focus-visible { outline-color:var(--scene-accent) }
 [data-personal] ::selection { background:var(--scene-accent);color:var(--page) }
-:root[data-personal="meadow"] [data-project] .cover { --sky:#d4e4f8; --base:#dce8b9 }
-:root[data-personal="cove"] [data-project] .cover { --sky:#aed2f8; --base:#c1e9eb }
-:root[data-personal="studio"] [data-project] .cover { --sky:#e3e2fb; --base:#c9e6f7 }
-:root[data-personal="lantern"] [data-project] .cover { --sky:#29554c; --base:#113232 }
-:root[data-personal="snow"] [data-project] .cover { --sky:#745381; --base:#432e56 }
+:root[data-personal] [data-project] .cover { --sky:var(--scene-sky); --base:var(--scene-base) }

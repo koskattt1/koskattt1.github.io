@@ -108,28 +108,6 @@ function groom(density,full){
   return data.subarray(0,o);
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-// Local solar time, sky centre and edge, RGB fill, sun offset, orb gain.
-const daylight=[
-  [0,'#394060','#10152c',.32,.39,.61,-30,2.2],
-  [6,'#ffe0d8','#dc9eb9',1,.75,.77,48,1.33],
-  [10,'#fffbea','#c3def7',1,.97,.92,21,.86],
-  [14,'#ffffff','#edf1f7',1,1,1,0,1],
-  [18,'#ffecc1','#f3ae75',1.1,.78,.52,-67,1.23],
-  [21,'#a09aca','#463960',.66,.58,.9,-55,1.74]
-];
-function sceneAt(minutes){
-  const hour=minutes/60;
-  const a=daylight.filter(row=>row[0]<=hour).pop();
-  const b=daylight.find(row=>row[0]>hour)||daylight[0];
-  const t=(hour-a[0])/((b[0]||24)-a[0]);
-  const mix=(x,y)=>x+(y-x)*t*t*(3-2*t);
-  const sky=i=>{
-    const to=rgb(b[i]);
-    return 'rgb('+rgb(a[i]).map((v,j)=>Math.round(255*mix(v,to[j]))).join(',')+')';
-  };
-  const [r,g,blue,angle,glow]=a.slice(3).map((v,i)=>mix(v,b[i+3]));
-  return {minutes,center:sky(1),edge:sky(2),fill:[r,g,blue],angle,glow};
-}
 function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=1,jump=0,bounce=0,light=1,faceless=false}={}){
   const u=new Float32Array(68), shade=coats[coat];
   u.set([...(scene?.fill??[1,1,1]),yaw],64);
@@ -651,6 +629,12 @@ background:
  radial-gradient(ellipse 48% 10.1% at 54% 86.4%,rgba(39,51,82,.22),transparent 96%)}
 .glow{width:53%;height:53%;left:0;top:0;
  background:radial-gradient(closest-side,rgba(255,247,205,.29) 0%,rgba(255,211,136,.20) 32%,rgba(255,184,85,.10) 46%,rgba(255,162,42,.039) 62%,rgba(255,155,25,0) 100%)}
+.glow.lit{background:radial-gradient(closest-side,#fff7,var(--lamp) 12%,transparent 88%);mix-blend-mode:screen}
+.cast,.pool{inset:0;transform-origin:50% 88%}
+.cast{background:radial-gradient(ellipse 50% 8.5% at 50% 85%,#101125ad,#10112563 40%,#10112515 74%,transparent)}
+.pool{background:
+ radial-gradient(ellipse 20% 4% at 50% 90%,#fff9,#fff2 55%,transparent),
+ radial-gradient(ellipse 50% 10% at 50% 89%,var(--lamp),color-mix(in srgb,var(--lamp) 46%,transparent) 42%,transparent 97%)}
 :host([no-shadow]) .shade{display:none}
 `;
 
@@ -658,23 +642,26 @@ const colors=['ink','coral','lilac','frost'];
 const coatCycle=['frost','coral','lilac','ink'];
 const liftOff=93, flight=397, apex=liftOff+flight/2;
 class LumaPet extends HTMLElement {
-  static sceneAt(minutes){return sceneAt(minutes)}
   static get observedAttributes(){return ['coat'];}
   constructor(){
     super();
     const root=this.attachShadow({mode:'open'});
     root.innerHTML='<style>'+sheet+'</style><div class="shade"></div><img alt="" draggable="false"><canvas></canvas><div class="glow"></div>';
     this.shade=root.querySelector('.shade');
+    if(this.hasAttribute('studio')){
+      this.cast=document.createElement('div');
+      this.cast.className='cast';
+      this.pool=document.createElement('div');
+      this.pool.className='pool';
+      this.shade.before(this.cast,this.pool);
+    }
     this.glow=root.querySelector('.glow');
     this.back=root.querySelector('img');
     this.surface=root.querySelector('canvas');
   }
   get scene(){
-    let minutes=this.appearance?.sceneTime??840;
-    if(this.appearance?.syncTime){
-      const now=new Date();
-      minutes=now.getHours()*60+now.getMinutes();
-    }
+    const {sceneAt,timeOf}=window.LumaThemes;
+    const minutes=timeOf(this.appearance);
     if(this.sky?.minutes!==minutes)this.sky=sceneAt(minutes);
     return this.sky;
   }
@@ -764,7 +751,6 @@ class LumaPet extends HTMLElement {
       p.style=host.appearance;
       p.scene=host.scene;
       p.yaw=(host.rotation||0)*Math.PI/180;
-      host.glow.style.opacity=p.style?String(min(1,p.style.power/100*p.scene.glow)*min(1,max(0,cos(p.yaw)*3+.3))):'';
 
       const viewSpan=engine.render(p)||span;
       const gpu=host.dataset.renderer==='webgl2';
@@ -774,7 +760,27 @@ class LumaPet extends HTMLElement {
       // Keep the contact shadow at the feet as the camera fits longer coats.
       const scale=span/viewSpan;
       const floor=38*(scale-1)+(gpu?p.hy*.39+((p.style?.paws??100)-100)*.075*scale:0);
-      host.shade.style.transform='translate('+(gpu?p.hx*1.3+sin(p.yaw)*41/viewSpan+p.scene.angle*.045:0)+'%,'+floor+'%) scale('+scale*(1+p.jump*.7)+') scaleX('+(.62+.38*abs(cos(p.yaw)))+')';
+      const feet=gpu?p.hx*1.3+sin(p.yaw)*41/viewSpan:0;
+      host.shade.style.transform='translate('+feet+'%,'+floor+'%) scale('+scale*(1+p.jump*.7)+') scaleX('+(.62+.38*abs(cos(p.yaw)))+')';
+      host.glow.classList.toggle('lit',!!p.style);
+      if(!p.style){
+        host.glow.style.opacity='';
+        return;
+      }
+      const power=p.style.power/100*p.scene.glow*p.light;
+      if(host.style.getPropertyValue('--lamp')!==p.style.lamp)host.style.setProperty('--lamp',p.style.lamp);
+      host.glow.style.opacity=String(min(.64,power*.39)*min(1,max(0,cos(p.yaw)*3+.3)));
+      if(host.pool){
+        // Project the key light in the same direction as the shader, keeping
+        // the contact shadow under the paws as the lamp moves independently.
+        const angle=(p.scene.angle+p.style.angle)*Math.PI/180;
+        const offset=.535*cos(angle)+.776*sin(angle);
+        host.cast.style.transform='translate('+offset*scale*25+'%,'+floor+'%) scale('+scale+')';
+        host.cast.style.opacity=String(.72-p.jump*2);
+        const size=scale*p.style.orb/100;
+        host.pool.style.transform='translate('+((x-.5)*100)+'%,'+(floor+2*scale*cos(p.yaw))+'%) scale('+(size*(1+p.jump))+')';
+        host.pool.style.opacity=String(min(.94,power*.65)*(1-p.jump*2.6)*(.64+.36*cos(p.yaw)));
+      }
     }
     function step(now){
       frame=0;if(!visible())return;
