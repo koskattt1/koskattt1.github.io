@@ -206,11 +206,7 @@ const SHAKE_MS = 620;
     dialog.style.top = (view?.offsetTop || 0) + clamp(y-dialog.offsetHeight/2,12,height-dialog.offsetHeight-12) + 'px';
   }
   async function verify() {
-    if (dialog.hasAttribute('data-request-only')) {
-      status.textContent = 'For access, message me on Telegram.';
-      position();
-      return;
-    }
+    if (dialog.hasAttribute('data-request-only')) return;
     setPhase('check');
     const signal = controller.signal;
     const response = await fetch('/api/case-pin', {
