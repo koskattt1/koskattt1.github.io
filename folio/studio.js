@@ -518,7 +518,7 @@
   $('#save').onclick=()=>{
     let saved=true;
     try{localStorage.setItem(key,JSON.stringify(state))}catch{saved=false}
-    $('#saved-status').textContent=saved?pet.scene.name+' theme saved':'Storage unavailable. You can still share or download.';
+    $('#saved-status').textContent=saved?pet.scene.name+' theme saved':'Couldn’t save on this device. You can still share Luma.';
     ready.classList.toggle('unsaved',!saved);
     ready.style.setProperty('--coat',state.color);
     $('#saved-pet').src=pet.snapshot(0);
@@ -526,16 +526,9 @@
   };
   $('#close-ready').onclick=()=>ready.close();
   $('#send-luma').onclick=$('#share-saved').onclick=()=>LumaShare.open(pet,true,nickname.value);
-  $('#download').onclick=$('#get-png').onclick=()=>{
+  $('#download').onclick=()=>{
     const a=document.createElement('a');
     a.download='luma.png';a.href=pet.snapshot();a.click();
-  };
-  $('#sticker').onclick=async()=>{
-    const canvas=await LumaShare.portrait(pet,512,false);
-    const a=document.createElement('a');
-    a.href=canvas.toDataURL('image/webp',.94);
-    a.download=a.href.startsWith('data:image/webp')?'luma-sticker.webp':'luma-sticker.png';
-    a.click();
   };
   document.addEventListener('keydown',e=>{
     if(document.querySelector('dialog[open]')||e.target.matches?.('input[type=text]'))return;
