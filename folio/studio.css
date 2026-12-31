@@ -5,7 +5,6 @@ body{margin:0 auto;max-width:1440px;color:#202125;background:white;font:var(--fo
 button,input,a{font:inherit;letter-spacing:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
 a,button{background:none;border:0;text-decoration:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;border-radius:32px}
 button:disabled{opacity:.28;cursor:default}
-button:not(:disabled):active{transform:scale(.96)}
 :focus-visible{outline:3px solid #6193fd;outline-offset:3px}
 svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
 h1{font:var(--folio-heading);margin:0}
@@ -93,7 +92,7 @@ dialog p,dialog h3{margin:0}
 #ready p{color:var(--secondary);font:var(--folio-caption)}
 .nickname{display:flex;align-items:center;border-radius:14px;background:var(--line);margin:20px 0 12px;padding:0 6px 0 14px}
 .nickname input{min-width:0;flex:1;background:transparent;border:none;font-size:16px;line-height:46px;cursor:text}
-#suggest{width:38px;transform:rotate(-12deg)}
+#suggest{width:38px;rotate:-12deg}
 #share-saved{width:100%;min-height:46px;border-radius:14px;background:var(--ink);color:var(--page);font-weight:500}
 .exports{display:flex;justify-content:space-around;margin:6px 0 14px;font:var(--folio-caption)}
 .contact-cta{border-top:1px solid var(--line);padding-top:18px}
@@ -226,7 +225,8 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 @media(prefers-reduced-motion:no-preference){
   .motes i{animation:drift 10s ease-in-out infinite alternate}
   @keyframes drift{from{transform:translate(-8px,18px);opacity:.12}to{transform:translate(10px,-22px);opacity:.88}}
-  .presets img,.choices img,button{transition:transform .24s ease,background-color .2s,box-shadow .2s}
+  .presets img,.choices img{transition:transform .24s ease}
+  button{transition:background-color .2s,box-shadow .2s}
   .group,.day{animation:reveal .22s ease-out}
 
   @keyframes reveal{from{opacity:.45;translate:0 5px}}
