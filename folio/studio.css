@@ -144,7 +144,7 @@ header a,#save,.tools,#send-luma,.panel{
 }
 header a,#save,#send-luma{min-height:42px;padding:0 17px;font-weight:500}
 header a{justify-self:start}
-#save{justify-self:end;background:var(--ink);color:white;border-color:transparent}
+#save{justify-self:end;background:var(--ink);color:white;border:0;padding-inline:18px}
 main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(--pad) max(var(--pad),env(safe-area-inset-bottom))}
 .stage{position:relative;display:grid;place-items:center;flex:1;width:100%;min-height:278px;padding-bottom:40px;container-type:size;--height:40svh}
 .stage luma-pet{display:block;width:min(94vw,var(--height) - 30px,680px);aspect-ratio:1;cursor:pointer;position:relative}
@@ -220,7 +220,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   header{padding-top:10px}
   header a span{display:none}
   header a{padding:0;width:40px}
-  #save{font:var(--folio-caption);padding:0 12px}
+  #save{font:var(--folio-caption);padding-inline:13px}
   .stage{min-height:236px}
   .tools,#send-luma{top:12px;translate:0}
   .tools{flex-direction:row;padding:0}
@@ -275,7 +275,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 }
 @media(max-width:370px){
   header h1{font:var(--folio-action)}
-  #save{padding:0 10px}
+  #save{padding-inline:11px}
 }
 @media(max-height:659px) and (max-width:780px){
   header{padding-top:4px}
@@ -304,7 +304,12 @@ body[data-tone]{
 body[data-tone=dark]{
   --soft:#ffffff14;--edge:#ffffff38;--selected:#ffffff29;color-scheme:dark
 }
-body[data-tone] #save{color:var(--scene-page);background:var(--scene-ink)}
+body[data-tone] #save{
+  --inner-shadow:color-mix(in srgb,var(--scene-sky) 32%,transparent);
+  color:var(--scene-page);background:var(--scene-ink);
+  box-shadow:inset 0 4px 6px -2px var(--inner-shadow),
+    inset 0 -4px 6px -2px var(--inner-shadow),0 6px 24px #2034580e
+}
 body[data-tone] .panel{
   --soft:rgb(255 255 255 / 18%);--selected:rgb(255 255 255 / 54%);
   background:color-mix(in srgb,var(--scene-page) 36%,transparent);
