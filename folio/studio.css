@@ -30,7 +30,7 @@ luma-pet{display:block;width:min(94%,calc(100dvh - 235px),780px);cursor:pointer;
 .actions,#tabs,.choices,.row,.swatches{display:flex;align-items:center;justify-content:space-between}
 .actions{margin-bottom:20px}
 #shuffle{background:#f2f3f5;padding:0 16px;font-weight:500}
-#shuffle svg{width:21px;height:21px;transform:rotate(-12deg)}
+#shuffle svg{width:1.2em;height:1.2em;transform:rotate(-12deg)}
 #reset{color:#696b72;padding:0 6px}
 #tabs{border-bottom:1px solid #e9e9ec;gap:8px;margin-bottom:22px}
 #tabs button{color:#797a81;border-radius:0;height:44px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -184,7 +184,7 @@ output:has(span){display:flex;overflow:hidden;font-variant-numeric:tabular-nums}
 @media(max-width:800px){[data-theme=dark] .stage{box-shadow:0 -18px var(--panel)}}
 
 #send-luma{position:absolute;top:18px;right:18px;background:#fffe;color:#202125;padding:0 14px;height:44px;font:var(--folio-caption);font-weight:500;z-index:1}
-#send-luma svg{width:17px}
+#send-luma svg,header a svg,.contact-cta a svg{width:1.1em;height:1.1em}
 html:has(dialog[open]){overflow:hidden}
 dialog{--page:white;--text:#202125;--ink:#17181c;--secondary:#656872;--line:#f2f3f5;color:var(--text);background:var(--page);border:0}
 [data-theme=dark] dialog{--page:#1e1e21;--text:#eeeef2;--ink:white;--secondary:#b9b9c1;--line:#303034}
