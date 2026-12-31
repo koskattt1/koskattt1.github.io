@@ -509,6 +509,8 @@
     let saved=true;
     try{localStorage.setItem(key,JSON.stringify(state))}catch{saved=false}
     $('#saved-status').textContent=saved?'Saved on this device':'Storage unavailable. You can still share or download.';
+    ready.classList.toggle('unsaved',!saved);
+    ready.style.setProperty('--coat',state.color);
     $('#saved-pet').src=pet.snapshot(0);
     ready.showModal();
   };
