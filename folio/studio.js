@@ -418,10 +418,40 @@
     if(key==='frequency')return state.pattern>=2;
     return true;
   }
+  // Keep one glass pill. Reparenting lets the selected button size it, even
+  // when the font loads or the tabs switch to equal widths on mobile.
+  const tabPill=document.createElement('span');
+  tabPill.className='tab-pill';
+  let hop;
+  reduced.addEventListener('change',()=>hop?.cancel());
+  function moveTabPill(target){
+    if(tabPill.parentElement===target)return;
+    // Read the current frame before cancelling a hop interrupted by another tap.
+    const from=tabPill.isConnected && !reduced.matches && tabPill.getBoundingClientRect();
+    hop?.cancel();
+    target.append(tabPill);
+    if(!from || !from.width)return;
+    const to=target.getBoundingClientRect();
+    const dx=from.left-to.left+(from.width-to.width)/2;
+    const dy=from.top-to.top+(from.height-to.height)/2;
+    const distance=Math.min(1,Math.abs(dx)/300);
+    const start=dx/to.width*100;
+    const width=from.width/to.width;
+    hop=tabPill.animate([
+      {transform:`translate(${start}%,${dy}px) scale(${width},${from.height/to.height})`,easing:'cubic-bezier(.32,0,.64,.62)'},
+      {offset:.36,transform:`translate(${start*.45}%,${-3-2*distance}px) scale(${(1+width)/2+.08+.1*distance},.94)`,easing:'cubic-bezier(.24,.42,.44,1)'},
+      {offset:.76,transform:`translateX(${-Math.sign(dx)*1.5}px) scale(.97,1.025)`,easing:'ease-out'},
+      {transform:'none'}
+    ],290+90*distance);
+  }
   function render(){
     cleanups.splice(0).forEach(fn=>fn());
     paint();
-    for(const b of $('#tabs').children)pressed(b,b.textContent===tab);
+    for(const b of $('#tabs').children){
+      const active=b.textContent===tab;
+      pressed(b,active);
+      if(active)moveTabPill(b);
+    }
     const root=$('#controls');
     root.replaceChildren();
     $('.presets').hidden=tab!=='Looks';
@@ -499,7 +529,11 @@
     });
     cleanups.push(dial.destroy);
   }
-  for(const name of Object.keys(panels))button($('#tabs'),name,()=>{tab=name;render()});
+  for(const name of Object.keys(panels))button($('#tabs'),name,()=>{
+    if(tab===name)return;
+    tab=name;
+    render();
+  });
   for(const [name,patch] of Object.entries(looks)){
     const b=button($('.presets'),name,()=>change({...defaults,...patch,sceneTime:state.sceneTime,syncTime:state.syncTime}));
     b.title=name;

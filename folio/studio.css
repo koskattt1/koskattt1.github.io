@@ -164,8 +164,13 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 #shuffle{background:var(--soft);gap:6px}
 #reset{color:var(--quiet)}
 #tabs{position:absolute;top:14px;left:50%;translate:-50% 0;gap:2px}
-#tabs button{color:var(--quiet)}
-#tabs [aria-pressed=true]{background:var(--selected);color:var(--ink);box-shadow:0 2px 8px #192e4c10,inset 0 1px 0 var(--edge)}
+/* The moving pill must pass behind every label in either direction. */
+#tabs button{position:relative;z-index:1;color:var(--quiet)}
+#tabs [aria-pressed=true]{z-index:0;color:var(--ink)}
+.tab-pill{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:var(--selected);box-shadow:0 2px 8px #192e4c10,inset 0 1px 0 var(--edge)
+}
 .presets,.choices{justify-content:flex-start;gap:10px;margin-top:16px}
 .presets button,.choices button{flex:1;min-width:0;flex-direction:column;padding:8px 2px 10px;border-radius:20px;gap:3px;background:var(--soft);color:var(--ink);font:var(--folio-caption)}
 .presets img{width:min(100%,96px);aspect-ratio:1;object-fit:contain}
@@ -213,7 +218,8 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .hours button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .hours button:focus-visible{outline-offset:-3px}
 @media(hover:hover){
-  body > :is(header,main) button:not(:disabled):hover:not([aria-pressed=true]):not(.swatches button):not(#save),header a:hover{background:var(--selected)}
+  body > :is(header,main) button:not(:disabled):hover:not([aria-pressed=true]):not(.swatches button,#tabs button,#save),header a:hover{background:var(--selected)}
+  #tabs button:hover{color:var(--ink)}
   .presets button:hover img,.choices button:hover :is(img,.eye-pair){transform:translateY(-3px) scale(1.05)}
 }
 @media(max-width:780px){
@@ -228,7 +234,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   #send-luma{padding:0 12px;min-height:38px}
 
   .panel{border-radius:26px;padding:10px 12px 12px}
-  #tabs{position:static;translate:none;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+  #tabs{position:static;translate:none;justify-content:space-between;overflow-x:auto;scrollbar-width:none;margin:-8px;padding:8px}
   #tabs button{flex:1;padding:0 6px}
   .actions{margin-bottom:4px}
   .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
@@ -258,19 +264,22 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 @media(prefers-reduced-motion:no-preference){
   .presets img,.choices :is(img,.eye-pair){transition:transform .24s ease}
   button{transition:background-color .2s,box-shadow .2s}
+  #tabs button{transition:color .16s}
   .group,.day{animation:reveal .22s ease-out}
 
   @keyframes reveal{from{opacity:.45;translate:0 5px}}
 }
-/* Keep the tabs in place while switching between a palette and a ruler. */
+/* Reserve room for the tallest tool so the tab row stays put during a hop. */
 @media(min-width:781px){
-  .panel{min-height:308px}
+  .panel{min-height:322px}
   .presets{margin-top:30px}
   .presets button{padding-block:24px}
   .presets img{width:min(100%,112px)}
 }
+@media(max-width:780px){
+  .panel{min-height:clamp(342px,244px + 24vw,360px)}
+}
 @media(max-width:780px) and (min-height:660px){
-  .panel{min-height:340px}
   .presets img{width:78px}
 }
 @media(max-width:370px){
@@ -280,7 +289,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 @media(max-height:659px) and (max-width:780px){
   header{padding-top:4px}
   .stage{min-height:206px}
-  .panel{padding-block:6px}
+  .panel{padding-block:6px;min-height:clamp(292px,201px + 24vw,317px)}
   .actions{margin:0}
   .actions button,#tabs button{min-height:32px}
   .instruments{margin-block:0}
