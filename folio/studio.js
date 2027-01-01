@@ -296,21 +296,32 @@
         }
         drag=null;
       };
+      surface.addEventListener('wheel',e=>{
+        if(drag||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
+        const {deltaMode,deltaX,deltaY}=e;
+        const vertical=Math.abs(deltaY)>Math.abs(deltaX);
+        let degrees;
+        if(direct){
+          // One line turns one tick, one page turns one major tick.
+          const step=deltaMode===2?major:deltaMode===1?unit:.18;
+          degrees=(vertical?deltaY:deltaX)*step;
+        }else{
+          if(vertical&&!e.shiftKey)return;
+          degrees=(deltaX||deltaY)*(deltaMode?pitch:1)/scale;
+        }
+        if(!degrees)return;
+        e.preventDefault();
+        cancelAnimationFrame(frame);
+        clearTimeout(delay);
+        draw(pos+degrees);
+        delay=setTimeout(()=>settle(),100);
+      },{passive:false});
     }
     // A pointer release can dispatch a click even after a full spin.
     model.addEventListener('click',e=>{
       if(turned&&e.detail>0)e.stopImmediatePropagation();
       turned=false;
     },true);
-    track.addEventListener('wheel',e=>{
-      const delta=e.shiftKey&& !e.deltaX?e.deltaY:e.deltaX;
-      if(drag||e.ctrlKey||!delta||(!e.shiftKey&&Math.abs(delta)<Math.abs(e.deltaY)))return;
-      e.preventDefault();
-      cancelAnimationFrame(frame);
-      clearTimeout(delay);
-      draw(pos+delta*(e.deltaMode?pitch:1)/scale);
-      delay=setTimeout(()=>settle(),100);
-    },{passive:false});
     track.onkeydown=e=>{
       const moves={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:major,PageDown:-major,Home:min-last,End:max-last};
       if(!(e.key in moves)||drag)return;
