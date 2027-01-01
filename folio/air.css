@@ -1,15 +1,7 @@
 .air {
-  position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-  opacity:.46;color:var(--scene-accent);contain:strict;--hop:1px;
+  position:absolute;inset:0 0 auto;z-index:1;pointer-events:none;overflow:hidden;
+  height:var(--feet,50%);opacity:.86;contain:strict;--hop:1px;
 }
-body>.air {
-  --margin-end:calc(100% - var(--margin, 10%));
-  mask-image:linear-gradient(to right,#000, #000 calc(var(--margin, 10%)*.7),transparent var(--margin, 10%),
-    transparent var(--margin-end), #000 calc(100% - var(--margin, 10%)*.7),#000)
-}
-[data-theme=dark] body>.air[data-mode=crickets] {color:#ffe6a5}
-@media(max-width:780px){body>.air{--hop:.22px}}
-.sky .air {position:absolute;z-index:1;bottom:auto;height:var(--feet,50%);opacity:.86}
 .sky .air[data-mode=dew] {color:#fff}
 .sky .air[data-mode=pollen] {color:#fff6cf}
 .sky .air[data-mode=crickets] {color:#ffe6a5}

@@ -711,18 +711,36 @@ class LumaPet extends HTMLElement {
       object.addEventListener(event,fn,{passive:true});
       cleaners.push(()=>object.removeEventListener(event,fn));
     }
-    if(!host.hasAttribute('studio')){
-      function loadLook(){
-        try{
-          const saved=window.LumaThemes?.look || window.LumaShare?.received;
-          if(saved?.material===3)saved.material=2;
-          host.appearance=saved && [0,1,2,4,5].includes(saved.material) && saved.color ? saved : null;
-          host.setAttribute('aria-label',host.appearance?'Make Luma jump':"Change Luma's color");
-          host.refresh?.();
-        }catch{}
+    const studio=host.hasAttribute('studio');
+    let choices=[], current=0, pendingSteps=0, queuedSteps=0;
+    function showLook(index){
+      current=index;
+      const {id,look,name}=choices[index];
+      host.appearance=look || null;
+      const label=name || (look?'Luma':id[0].toUpperCase()+id.slice(1));
+      host.setAttribute('aria-label',`Switch Luma. ${label}, ${index+1} of ${choices.length}`);
+      host.title=name ? name+' · Switch Luma' : 'Switch Luma';
+      host.setAttribute('coat',look?'frost':id);
+    }
+    if(!studio){
+      const library=window.LumaLooks;
+      const {received,name}=window.LumaShare;
+      function loadLooks(openGift=false){
+        const saved=library.read();
+        choices=[...saved.items,...coatCycle.map(id=>({id}))];
+        let active=saved.current;
+        // A gift is available on this link without changing the local collection.
+        if(received){
+          const id=library.idFor(received);
+          if(!choices.some(item=>item.id===id))choices.unshift({id,look:received,name,gift:true});
+          if(openGift)active=id;
+        }
+        pendingSteps=queuedSteps=0;
+        showLook(max(0,choices.findIndex(item=>item.id===active)));
       }
-      loadLook();
-      on(window,'luma-theme',loadLook);
+      loadLooks(true);
+      on(window,'storage',e=>{if(e.key===library.key || e.key===null)loadLooks();});
+      on(window,'pageshow',e=>{if(e.persisted)loadLooks();});
     }
     const p={size:0,x:0,y:0,hx:0,hy:0,coat:this.coat,blink:1,jump:0,bounce:0,light:1};
     let engine=null, tx=0,ty=0,vx=0,vy=0,prev=0,frame=0,nap=0,release=0,inView=true;
@@ -743,7 +761,6 @@ class LumaPet extends HTMLElement {
       repeatBlink=twice;
       nextBlink=now+(twice?285:3100+Math.random()*3400);
     }
-    let pendingCoat=null, queuedJump=false;
     let lastX=null,lastY=null,glance=null,returnTimer=0;
     const visible=()=>inView&&!document.hidden&&host.isConnected;
     const wake=()=>{
@@ -873,11 +890,11 @@ class LumaPet extends HTMLElement {
         p.x=x;p.y=y;p.hx=head*x;p.hy=head*y;
         eyeVX=eyeVY=vx=vy=0;
       }
-      // The attribute callback paints the new coat, including the current pose.
-      if(pendingCoat && (gentle || t>=apex)) changeCoat();
+      // Switch the whole model at the apex, keeping the same animated pose.
+      if(pendingSteps && (gentle || t>=apex)) changeLook();
       else paint();
-      if(queuedJump && (gentle || t>=liftOff+flight+40)){
-        startJump(clock());
+      if(queuedSteps && (gentle || t>=liftOff+flight+40)){
+        startJump(clock(),queuedSteps);
         return;
       }
       if(leap||moving||pulse<1||(!gentle&&b<166)||t<(gentle?250:670))wake();
@@ -907,33 +924,32 @@ class LumaPet extends HTMLElement {
     }
     function reset(){clearTimeout(release);lastX=lastY=null;updateTarget();}
     function lift(e){if(e.pointerType!=='mouse')release=setTimeout(reset,1000);}
-    function changeCoat(){
-      const coat=pendingCoat;
-      pendingCoat=null;
-      host.setAttribute('coat',coat);
+    function changeLook(){
+      const next=(current+pendingSteps)%choices.length;
+      pendingSteps=0;
+      showLook(next);
+      if(!choices[next].gift)window.LumaLooks.select(choices[next].id);
     }
-    function startJump(now){
-      queuedJump=false;
+    function startJump(now,steps){
+      queuedSteps=0;
+      pendingSteps=studio?0:steps;
       restEyes();repeatBlink=false;
-      if(!host.appearance&&!host.hasAttribute('studio')){
-        const i=coatCycle.indexOf(colors[host.coat]);
-        pendingCoat=coatCycle[(i+1)%coatCycle.length];
-      }
       springStart=now;
       blinkStart=now-18;
       nextBlink=now+3700;
-      if(low.matches&&pendingCoat)changeCoat();
+      if(low.matches&&pendingSteps)changeLook();
       wake();
     }
-    this.boop=()=>{
+    this.boop=()=>startJump(clock(),0);
+    function activate(){
       const now=clock();
-      // Keep one follow-up tap so a double click never cuts a jump short.
-      if(!low.matches && (pendingCoat || now-springStart<liftOff+flight+40)){
-        queuedJump=true;
+      // Count rapid taps but play at most one extra jump.
+      if(!low.matches && (pendingSteps || now-springStart<liftOff+flight+40)){
+        queuedSteps++;
         return;
       }
-      startJump(now);
-    };
+      startJump(now,1);
+    }
     this.repaint=paint;
     this.refresh=updateTarget;
     let minuteTimer;
@@ -972,8 +988,8 @@ class LumaPet extends HTMLElement {
     on(window,'blur',reset);
     on(window,'scroll',()=>{if(lastX!==null)updateTarget();});
     on(window,'resize',resize);
-    on(host,'click',this.boop);
-    on(host,'keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))this.boop();});
+    on(host,'click',activate);
+    on(host,'keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))activate();});
     on(low,'change',resumeTracking);
     function vis(){
       clearTimeout(nap);cancelAnimationFrame(frame);frame=0;

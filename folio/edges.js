@@ -129,8 +129,8 @@
     if (!frame && visible) frame = requestAnimationFrame(draw);
   }
   function recolor() {
-    const {theme, personal} = document.documentElement.dataset;
-    frames = theme === 'dark' || personal ? cards.map(img => {
+    const {theme} = document.documentElement.dataset;
+    frames = theme === 'dark' ? cards.map(img => {
       const style = getComputedStyle(img.parentNode);
       const get = name => style.getPropertyValue('--'+name).trim();
       return {sky:get('sky'),base:get('base'),left:+get('left'),right:+get('right'),top:+get('top'),corner:+get('corner')};
@@ -142,7 +142,7 @@
   window.addEventListener('resize',measure,{passive:true});
   window.addEventListener('load',measure,{once:true});
   window.addEventListener('pageshow',measure);
-  new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-personal']});
+  new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
       visible = entries[0].isIntersecting;

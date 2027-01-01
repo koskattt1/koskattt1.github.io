@@ -6,14 +6,8 @@
     for(const selector of ['.panel','.turn','#send-luma','.tools','.presets','#save'])$(selector).hidden=true;
     $('#message').textContent='Luma studio needs WebGL 2. Try enabling hardware acceleration in your browser.';
   }
-  const {lookKey:key, sceneAt, presets, timeOf, palette:applyPalette} = window.LumaThemes;
-  const defaults = {
-    color:'#b4d2ed', accent:'#fef5ff', material:0, length:112, density:100, frizz:30,
-    thickness:95, wind:0, locks:75, stitch:100, relief:100, fuzz:85, shine:90, pattern:0, blend:85, frequency:100,
-    width:100, height:100, taper:0, square:0, ear:0, paws:100,
-    shape:0, iris:'#110f19', eyes:100, gap:100, tilt:0, eyeY:0, sparkle:100,
-    lamp:'#ffb453', orb:100, power:100, angle:0, sceneTime:840, syncTime:false
-  };
+  const {sceneAt, presets, palette:applyPalette} = window.LumaThemes;
+  const {defaults}=window.LumaLooks;
   const looks = {
     Frost:{}, Peach:{color:'#ff977c',accent:'#fff0b7',pattern:1,shape:4,ear:45,length:148},
     Moss:{color:'#8bba71',accent:'#245447',pattern:3,ear:90,height:92,shape:1,lamp:'#cdff7f'},
@@ -81,17 +75,10 @@
     image.src='/folio/choices/'+key+'-'+index+'.webp';
     return image;
   }
-  let state={...defaults}, tab='Scene';
+  const {items,current}=LumaLooks.read();
+  const initial=items.find(item=>item.id===current) || items[0];
+  let state={...(initial?.look ?? defaults)}, tab='Scene';
   const past=[], future=[];
-  try {
-    const saved=JSON.parse(localStorage.getItem(key));
-    if(saved){
-      for(const k of Object.keys(defaults))state[k]=saved[k]??defaults[k];
-      state.sceneTime=timeOf({sceneTime:saved.sceneTime});
-    }
-  } catch {}
-  if(state.material===3)state.material=finishes.Glaze;
-  if(!Number.isInteger(state.shape)||!eyeShapes[state.shape])state.shape=defaults.shape;
   const equal=(a,b)=>Object.keys(defaults).filter(k=>k!=="sceneTime"&&k!=="syncTime").every(k=>a[k]===b[k]);
   function button(parent,text,action){
     const b=document.createElement('button');
@@ -255,7 +242,7 @@
   let timeDial;
   function scenePanel(root){
     root.innerHTML=`<div class="day">
-      <div>Time of day<span class="theme-preview" title="Portfolio palette" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+      <div>Time of day<span class="theme-preview" title="Scene palette" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
       <output></output>
     </div>
     <div class="hours" role="group" aria-label="Time presets"></div>
@@ -554,10 +541,10 @@
     change(next);pet.boop();
   };
   const ready=$('#ready'), nickname=$('#nickname');
-  const nameKey='ck.luma.name';
-  try{nickname.value=LumaShare.cleanName(localStorage.getItem(nameKey))}catch{}
+  let savedLook;
+  nickname.value=initial?.name || '';
   function saveName(){
-    try{localStorage.setItem(nameKey,LumaShare.cleanName(nickname.value))}catch{}
+    if(savedLook)LumaLooks.rename(savedLook.id,nickname.value);
   }
   nickname.oninput=saveName;
   $('#suggest').onclick=()=>{
@@ -567,16 +554,21 @@
     saveName();
   };
   $('#save').onclick=()=>{
-    let saved=true;
-    try{localStorage.setItem(key,JSON.stringify(state))}catch{saved=false}
-    $('#saved-status').textContent=saved?pet.scene.name+' theme saved':'Couldn’t save on this device. You can still share Luma.';
-    ready.classList.toggle('unsaved',!saved);
+    savedLook=LumaLooks.save(state);
+    nickname.value=savedLook?.name || '';
+    $('#saved-status').textContent=savedLook?'Saved to your collection':'Couldn’t save on this device. You can still share Luma.';
+    ready.classList.toggle('unsaved',!savedLook);
     ready.style.setProperty('--coat',state.color);
     $('#saved-pet').src=pet.snapshot(0);
     ready.showModal();
   };
   $('#close-ready').onclick=()=>ready.close();
-  $('#send-luma').onclick=$('#share-saved').onclick=()=>LumaShare.open(pet,true,nickname.value);
+  $('#share-saved').onclick=()=>LumaShare.open(pet,true,nickname.value);
+  $('#send-luma').onclick=()=>{
+    const id=LumaLooks.idFor(state);
+    const match=LumaLooks.read().items.find(item=>item.id===id);
+    LumaShare.open(pet,true,match?.name);
+  };
   $('#download').onclick=()=>{
     const a=document.createElement('a');
     a.download='luma.png';a.href=pet.snapshot();a.click();

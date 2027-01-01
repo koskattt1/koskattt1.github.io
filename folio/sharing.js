@@ -1,37 +1,7 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  // Versioned, fixed-order values keep the link short and reject unknown inputs.
-  const fields = {
-    color:null,accent:null,material:5,length:[18,210],density:[35,100],frizz:175,
-    thickness:[45,160],wind:[-100,100],locks:150,stitch:[55,190],relief:[20,155],
-    fuzz:200,shine:180,pattern:3,blend:100,frequency:[40,190],width:[76,116],
-    height:[76,111],taper:[-30,35],square:100,ear:100,paws:[65,138],shape:5,
-    iris:null,eyes:[60,142],gap:[73,130],tilt:[-35,35],eyeY:[-55,45],sparkle:170,
-    lamp:null,orb:[68,128],power:180,angle:[-180,180],sceneTime:1439
-  };
-  const keys=Object.keys(fields);
-  const encode=look=>'1.'+keys.map(k=>fields[k]===null?look[k].slice(1):look[k].toString(36)).join('.');
-  function decode(value){
-    if(!value||value.length>200)return null;
-    const parts=value.split('.');
-    if(parts.shift()!=='1'||parts.length!==keys.length)return null;
-    const look={syncTime:false};
-    for(const k of keys){
-      const raw=parts.shift();
-      if(fields[k]===null){
-        if(!/^[a-f0-9]{6}$/i.test(raw))return null;
-        look[k]='#'+raw;
-      }else{
-        const [lo,hi]=Array.isArray(fields[k])?fields[k]:[0,fields[k]];
-        const n=parseInt(raw,36);
-        if(!Number.isInteger(n)||n.toString(36)!==raw||n<lo||n>hi)return null;
-        look[k]=n;
-      }
-    }
-    return look;
-  }
+  const {encode,decode,cleanName}=window.LumaLooks;
   const query=new URLSearchParams(location.search);
-  const cleanName=name=>String(name||'').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,24);
   const received=decode(query.get('look') || query.get('luma'));
   const name=cleanName(new URLSearchParams(location.hash.slice(1)).get('name'));
   const menu=$('#share-menu'),actions=menu.querySelector('.share-actions');
@@ -137,5 +107,5 @@
     try{await navigator.share(payload);menu.close()}
     catch(e){if(e.name!=='AbortError')feedback.textContent='Couldn’t open sharing. Try Copy link.'}
   };
-  window.LumaShare={received,name,cleanName,open,portrait};
+  window.LumaShare={received,name,open,portrait};
 })();
