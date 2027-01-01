@@ -24,7 +24,7 @@ const eyeShapes=[
 ];
 const eyeUnit=.0091;
 const eyePaths=eyeShapes.map(([,d])=>new Path2D(d));
-function groom(density,full){
+function groom(density,full,mini=false){
   let seed=1257768;
   const rand=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   const data = new Float32Array(16*(Math.ceil(density*300000)+35000));
@@ -35,7 +35,7 @@ function groom(density,full){
     const isArm = id===1||id===2, side=id===1||id===3?-1:1;
     const N=Math.round(count*density), ct=id===0?.025:.014;
     // Closed skin under the pile prevents holes between fibres, even close up.
-    const rows=id===0?36:20,cols=rows*2;
+    const rows=mini?(id===0?20:12):(id===0?36:20),cols=rows*2;
     for(let i=-rows*cols*4;i<N;i++){
       const n0=-i-1, corner=n0&3, cell=n0>>2;
       let a=i<0?(cell%cols+corner%2)*2*Math.PI/cols:(i+rand()*.45)*2.39996323;
@@ -121,7 +121,8 @@ function groom(density,full){
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,blink=1,jump=0,bounce=0,tuck=0,light=1,orb,faceless=false}={}){
-  const u=new Float32Array(72), shade=coats[coat];
+  const u=new Float32Array(80), shade=coats[coat];
+  u[76]=1;
   const night=!style && scene?.tone==='dark';
   const fill=night?[.29,.315,.42]:(scene?.fill??[1,1,1]);
   u.set([...fill,yaw],64);
@@ -184,7 +185,7 @@ function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,blink=1,jump=
 const vertex=`
 in vec2 aCorner;
 in vec4 i0, i1, i2, i3;
-uniform vec4 u[18];
+uniform vec4 u[20];
 out vec3 vPaint;
 out vec2 vUV;
 flat out float vKind;
@@ -207,6 +208,7 @@ vec3 joint(vec3 q, float m) {
   q.yz=rot(.093+(u[1].y-.093)*m)*q.yz;
   q.xy=rot(u[1].z*m)*q.xy;
   q.xz=rot(-u[16].w)*q.xz;
+  if(u[18].w!=0.)q.yz=rot(u[18].w)*q.yz;
   return q;
 }
 // Turn each forearm around its elbow. Rotate the pile and normals with it,
@@ -224,6 +226,7 @@ vec3 sculpt(vec3 v,float id) {
     v+=vec3(-side*.052,.105,.07)*u[15].y;
     // The foot opposite the weight-bearing side swings up and forward.
     v+=vec3(side*.105,.19,.145)*max(0.,side*u[0].z);
+    v.x+=side*u[19].y;
   }
   if(u[9].w<.5)return v;
   if(id<.5){
@@ -244,8 +247,29 @@ vec3 rig(vec3 v, float m) {
   v.y+=.51;
   v.y*=1.+u[2].w;
   v=joint(v,m);
-  v.y+=-.51+u[1].w;
+  v.yz+=vec2(cos(u[18].w),sin(u[18].w))*(-.51+u[1].w);
   return v;
+}
+// One orthographic camera and depth buffer for the whole circle.
+vec4 project(vec3 p){
+  p=p*u[19].x+u[18].xyz;
+  return vec4(p.xy*(2./u[0].x),-p.z*mix(.4,.17,u[19].z),1.);
+}
+// Both neighbours reach the same point on the bisector between them.
+// Anchor the pads there, leaving the elbows free to follow each body.
+vec3 place(vec3 point,vec3 root,float id,float w,mat3 turn){
+  vec3 p=rig(sculpt(point,id),w);
+  if(u[19].z>.48 && id>.5 && id<2.5){
+    float side=id<1.5?-1.:1.;
+    float reach=smoothstep(.08,.91,root.z-abs(root.x));
+    float size=u[19].x;
+    vec3 grip=vec3(side*1.12,-.26+2.*u[19].w-(size-1.)*1.03,.978);
+    grip=grip/max(.01,size)+turn*(root-vec3(side*.205,-.356,1.064));
+    grip.xz=rot(-u[16].w)*grip.xz;
+    grip.yz=rot(u[18].w)*grip.yz;
+    p=mix(p,grip,reach*smoothstep(.48,1.,u[19].z)*smoothstep(.1,.65,size));
+  }
+  return p;
 }
 vec3 eye(float side) {
   vec2 q=vec2(u[2].x+u[8].y*side,u[2].y);
@@ -270,11 +294,17 @@ void main() {
   float kind=i3.w;
   vKind=kind;
   vAxis=vec3(0.,0.,1.);vUV=s;vPaint=vec3(0.);
-  vec3 ball=u[5].xyz;
-  float zoom=2./u[0].x;
+  float circle=u[19].z;
+  vec3 ball=circle>0.?mix(vec3(0.,-.239,.933),vec3(0.,u[19].w,2.52),circle):u[5].xyz;
   if(kind>0.){
     vec3 p;
     if(kind<1.5){
+      if(circle>0.){
+        if(u[5].w==0.){gl_Position=vec4(3.,3.,1.,1.);return;}
+        vUV*=1.01;
+        gl_Position=vec4((u[5].xy+vUV*u[5].w)*(2./u[0].x),-u[5].z*mix(.4,.17,circle),1.);
+        return;
+      }
       p=rig(sculpt(ball,1.),.43);
       p.xy+=s*u[5].w*1.01;
       vUV*=1.01;
@@ -295,7 +325,7 @@ void main() {
       p.z+=.078+.054*max(0.,u[6].x-1.);
       if(u[4].a==0.)p.x=9.;
     }
-    gl_Position=vec4(p.xy*zoom,-p.z*.4,1.);return;
+    gl_Position=project(p);return;
   }
   float id=i0.w;
   bool arm=id>.5&&id<2.5;
@@ -314,13 +344,13 @@ void main() {
   float w=id<.5?smoothstep(-.68,.112,root.y)*.65+.35:(arm?.43:.13);
   bool knit=u[11].y==4.;
   if(kind<-.5){
-    vec3 loc=rig(sculpt(point,id),w);
-    gl_Position=vec4(loc.xy*zoom,-loc.z*.4,1.);
+    vec3 loc=place(point,root,id,w,turn);
+    gl_Position=project(loc);
     float lift=clamp(arm?.535+(root.y+.30)*1.69:id>2.5?.57+(root.y+.78)*1.4:.602+.355*root.y-.177*root.x,.15,.93);
     vec3 dd=point-ball;
     vec3 rim=u[4].rgb;
     vec3 skin=patternColor(root,u[3].rgb,rim);
-    float glow=u[0].w*pow(.102/(.103+dot(dd,dd)),2.);
+    float glow=u[0].w*pow(mix(.102,1.4,circle*circle)/(.103+dot(dd,dd)),2.);
     vPaint=lift*skin*u[16].rgb+u[9].rgb*(glow*.25+u[15].z/(.13+dot(dd,dd)));
     if(u[11].y>1.5&&u[11].y<4.5){
       // Shade the continuous mesh instead of simulating polished surfaces with stubble.
@@ -401,7 +431,7 @@ void main() {
   d*=pile;
   float stub=max(0.,.020*min(1.,u[6].x)-length(d.xy));
   d.xy+=vec2(.86*(i3.z-.5),-.89)*stub;
-  vec3 pos=rig(sculpt(point,id),w);
+  vec3 pos=place(point,root,id,w,turn);
   float t=aCorner.y*u[15].x;
   vec3 p=pos+t*d;
   // A lifted root and a drooping tip give long fibres a curved profile.
@@ -411,7 +441,7 @@ void main() {
   float width=(.104*i1.w+.0011)+.19*stub;
   width=knit?max(.0008,u[0].x/u[0].y*.48):max(width*u[6].w*.92,u[0].x/u[0].y*.9);
   p.xy+=edge*(width*(.87-.70*t)*s.x);
-  gl_Position=vec4(p.xy*zoom,-p.z*.4,1.);
+  gl_Position=project(p);
 
   vec3 base=u[3].rgb;
   vec3 rim=u[4].rgb;
@@ -435,7 +465,7 @@ void main() {
   vec3 toLamp=ball-point-strand*.42;
   float dd=dot(toLamp,toLamp);
   float front=max(0.,dot(normalize(toLamp),normal)+.43);
-  float warm=pow(.12/(dd+.087),1.85)*(.235+front*1.04)*u[0].w;
+  float warm=pow(mix(.12,1.17,circle*circle)/(dd+.087),1.85)*(.235+front*1.04)*u[0].w;
   vec3 glow=u[9].rgb*(.72+.48*i3.z)*warm;
   alb+=glow*(.86+.25*t)+u[9].rgb*(u[15].z/(.15+dd));
   // Light from the little porcelain eyes in the dark coat.
@@ -466,7 +496,7 @@ void main() {
 }
 `;
 const fragment=`
-uniform vec4 u[18];
+uniform vec4 u[20];
 uniform sampler2D eyeMask;
 in vec2 vUV;
 in vec3 vPaint;
@@ -518,7 +548,7 @@ void main(){
   if(vKind<1.5){
     if(r2>1.) discard;
     float z=sqrt(1.-r2);
-    gl_FragDepth=gl_FragCoord.z-z*u[5].w*.2;
+    gl_FragDepth=gl_FragCoord.z-z*u[5].w*mix(.2,.085,u[19].z);
     vec2 q=vec2(s.x+.42*u[1].x*z,s.y-.15*z);
     float angle=u[15].w;
     q=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*q;
@@ -568,24 +598,28 @@ function webgl(canvas,size) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const u=gl.getUniformLocation(program,'u[0]');
-  // Cache the outline on the GPU. Only a shape change redraws the mask.
-  const mask=gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D,mask);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  // Share the eye textures between dancers instead of rasterising each turn.
+  const masks=new Map();
   const pen=document.createElement('canvas').getContext('2d');
   pen.canvas.width=pen.canvas.height=224;
   pen.setTransform(8,0,0,8,112,112);
   let lastShape;
   function setEyes(shape){
     if(lastShape===shape)return;
+    lastShape=shape;
+    if(masks.has(shape)){
+      gl.bindTexture(gl.TEXTURE_2D,masks.get(shape));
+      return;
+    }
+    const mask=gl.createTexture();
+    masks.set(shape,mask);
+    gl.bindTexture(gl.TEXTURE_2D,mask);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     pen.clearRect(-14,-14,28,28);
     pen.fill(eyePaths[shape]||eyePaths[0]);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pen.canvas);
     gl.generateMipmap(gl.TEXTURE_2D);
-    lastShape=shape;
   }
-  const vao=gl.createVertexArray();
-  gl.bindVertexArray(vao);
   const buffers=[];
   function upload(array){
     const buf=gl.createBuffer(); buffers.push(buf);
@@ -598,35 +632,51 @@ function webgl(canvas,size) {
     gl.vertexAttribPointer(location,count,gl.FLOAT,false,stride,offset);
     gl.vertexAttribDivisor(location,divisor);
   }
-  upload(new Float32Array([0,0,1,0,0,1,1,1,0,2,1,2]));
-  attribute('aCorner',2,0,0,0);
   const narrow=matchMedia('(pointer:coarse)').matches;
   const studio=canvas.getRootNode().host.hasAttribute('studio');
-  const data=groom(studio?(narrow?.92:1.48):min(narrow?.58:1,max(.28,size/1150)),studio);
-  const count=data.length/16;
-  upload(data);
-  for(let j=0;j<4;j++)attribute('i'+j,4,64,16*j,1);
+  function mesh(data){
+    const vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    upload(new Float32Array([0,0,1,0,0,1,1,1,0,2,1,2]));
+    attribute('aCorner',2,0,0,0);
+    upload(data);
+    for(let j=0;j<4;j++)attribute('i'+j,4,64,16*j,1);
+    return {vao,count:data.length/16};
+  }
+  const solo=mesh(groom(studio?(narrow?.92:1.48):min(narrow?.58:1,max(.28,size/1150)),studio));
+  let troupe;
+  function draw(model,uniforms,curved){
+    gl.bindVertexArray(model.vao);
+    setEyes(uniforms[34]);
+    uniforms[60]=curved?.5:1;
+    gl.uniform4fv(u,uniforms);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,curved?6:4,model.count);
+  }
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.disable(gl.DITHER);
   gl.clearColor(0,0,0,0);
   return {
-    render(p){
+    render(p,circle){
       gl.viewport(0,0,canvas.width,canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      if(circle){
+        // The five smaller silhouettes share one lower-density mesh.
+        troupe??=mesh(groom(narrow?.105:.17,true,true));
+        for(const member of circle.members)draw(troupe,member,false);
+        return circle.members[0];
+      }
       const uniforms=pose(p);
-      setEyes(uniforms[34]);
       const curved=studio&&(!p.style||p.style.material===0||p.style.material>=4);
-      uniforms[60]=curved?.5:1;
-      gl.uniform4fv(u,uniforms);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,curved?6:4,count);
+      draw(solo,uniforms,curved);
       return uniforms;
     },
     destroy(){
-      gl.deleteTexture(mask);
+      for(const mask of masks.values())gl.deleteTexture(mask);
       for(const b of buffers)gl.deleteBuffer(b);
-      gl.deleteVertexArray(vao);
+      gl.deleteVertexArray(solo.vao);
+      if(troupe)gl.deleteVertexArray(troupe.vao);
       gl.deleteProgram(program);
     }
   };
@@ -692,6 +742,7 @@ const sheet=`
 :host(:focus-visible){outline:2px solid currentColor;outline-offset:4px;border-radius:22%}
 *{box-sizing:border-box;pointer-events:none;position:absolute}
 canvas,img{display:block;inset:0;width:100%;height:100%}
+canvas[hidden]{display:none}
 img:not([src]){display:none}
 .shade{inset:0;transform-origin:50% 88%;
 background:
@@ -720,10 +771,111 @@ const liftOff=93, flight=397, apex=liftOff+flight/2;
 const idleDelay=15000;
 const games=['toss','roll','float'];
 // Only the three orb games above run on their own. Studio previews are opt-in.
-const moves={dance:5.4, jump:1.65, spin:1.9, toss:2.6, roll:2.6, float:2.6};
+const circleIntro=.7, circlePeriod=12;
+const moves={dance:5.4, circle:circlePeriod+2*circleIntro, jump:1.65, spin:1.9, toss:2.6, roll:2.6, float:2.6};
 function smooth(t){
   const v=min(1,max(0,t));
   return v*v*(3-2*v);
+}
+const friends=[
+  {color:'#ff8860',accent:'#ffe097',pattern:1,width:95,height:90,shape:4,ear:80},
+  {color:'#ab84eb',accent:'#f3bcea',pattern:3,blend:64,material:1,shape:1,square:62,height:92},
+  {color:'#72c59f',accent:'#ecffc8',pattern:1,shape:2,taper:19,width:92,ear:35},
+  {color:'#ff98b2',accent:'#ffedf0',pattern:2,blend:38,frequency:75,shape:1,height:88,eyes:114}
+];
+function circleBeat(t,amount){
+  // From the far edge, positive local X is the dancer's left and the
+  // clockwise tangent. Step out, close the gap, then alternate the high foot.
+  const count=min(10,max(0,(t-circleIntro)*10/circlePeriod));
+  const bar=Math.floor(count),beat=count-bar;
+  const step=min(2,beat/.3);
+  const travel=(smooth(step)+smooth(step-1))*.5;
+  const toes=sin(Math.PI*step);
+  const high=smooth((beat-.60)/.13)-smooth((beat-.84)/.16);
+  return {amount,angle:(bar+travel)*Math.PI/5,step:toes,
+    stride:.28*sin(Math.PI*travel),kick:bar%2?-high:high,high};
+}
+function circleScene(p,wide){
+  const {amount,angle,step,stride,kick,high}=p.orb.circle;
+  const members=[],radius=2.52;
+  const pitch=(.66+.32*(1.23-wide))*amount;
+  const scale=1+(wide-1)*amount;
+  const solo=pose(p),[x,y]=lamp(solo);
+  // Open the frame before the other dancers enter from the sides.
+  const view=solo[0]+(7.4-solo[0])*smooth(amount*1.4);
+  const bob=.065*step*step+.12*high;
+  const lightY=-.02+bob*.48;
+  const ball=[(x-.5)*solo[0]*(1-amount),(.5-y)*solo[0]*(1-amount)+lightY*amount,
+    .93*(1-amount),solo[23]*(1-amount)+.46*amount];
+  for(let i=0;i<=friends.length;i++){
+    const appear=i?smooth((amount-.34-.035*i)/.48):1;
+    if(!appear)continue;
+    const style=i?{...window.LumaLooks.defaults,...friends[i-1],lamp:p.style.lamp}:p.style;
+    const turn=i?angle:Math.atan2(sin(angle),cos(angle))*amount;
+    const a=turn+i*Math.PI*2/5-p.yaw;
+    const phase=angle+i*1.7;
+    const nod=(.075*step+.13*kick)*amount;
+    const u=pose({...p,orb:null,style,yaw:-a,blink:i?1-.96*max(0,cos(phase*2))**90:p.blink});
+    const size=appear*(1+(min(1,span/u[0])-1)*amount);
+    const r=i?radius:radius*amount;
+    const height=(size-1)*1.03;
+    const depth=-r*cos(a);
+    u[0]=view;
+    u[2]=(.9*step+1.74*kick)*amount;
+    u[3]+=amount*(1.4+.8*high);
+    u[4]+=.11*amount;
+    u[5]-=.18*amount;
+    u[6]+=nod;
+    u[7]+=.51*bob;
+    u[8]+=(.045+.016*step)*amount;
+    u[9]+=amount*(.058+.014*cos(phase));
+    u[11]+=bob*.76;
+    u.set(ball,20);
+    if(i)u[23]=0;
+    const open=1.52*amount;
+    const lift=(.35+.12*step*step+.29*high)*amount;
+    u.set([open,lift+nod,open,lift-nod],68);
+    u.set([r*sin(a),height*cos(pitch)-depth*sin(pitch),depth*cos(pitch)+height*sin(pitch),pitch],72);
+    u.set([size,stride*amount,amount,lightY],76);
+    members.push(u);
+  }
+  return {members,view,scale,ball,amount,pitch};
+}
+function lightCircle(host,scene){
+  const {view,scale,members,ball,pitch,amount}=scene;
+  const floor=host.floor;
+  const ctx=floor.getContext('2d');
+  const unit=floor.width/view;
+  ctx.setTransform(unit,0,0,-unit,floor.width/2,floor.height/2);
+  ctx.clearRect(-view/2,-view/2,view,view);
+  function pool(x,y,w,h,color,alpha){
+    ctx.save();
+    ctx.translate(x,y);ctx.scale(w,h);
+    const gradient=ctx.createRadialGradient(0,0,0,0,0,1);
+    gradient.addColorStop(0,color);gradient.addColorStop(1,color+'00');
+    ctx.fillStyle=gradient;ctx.globalAlpha=alpha;
+    ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
+  }
+  const ground=-1.03*cos(pitch);
+  pool(ball[0],ground,1.85,1.35*sin(pitch)+.14,host.appearance.lamp,.38);
+  pool(ball[0],ground,.86,.53*sin(pitch)+.08,'#fff6ce',.82);
+  for(const u of members){
+    const x=u[72],y=u[73]-u[76]*1.03*cos(pitch),k=u[76];
+    pool(x,y,k*1.17,k*(.21+.53*sin(pitch)),'#17213d',.36);
+    for(const side of [-1,1]){
+      const dx=side*(.37+u[77])*u[28],z=.41;
+      const fx=x+k*(dx*cos(u[67])+z*sin(u[67]));
+      const fy=y+k*(dx*sin(u[67])-z*cos(u[67]))*sin(pitch);
+      pool(fx,fy,k*.39,k*(.08+.33*sin(pitch)),'#131226',.64/(1+max(0,side*u[2])*5));
+    }
+  }
+  const zoom='scale('+scale+')';
+  host.surface.style.transform=floor.style.transform=zoom;
+  host.style.setProperty('--lamp',host.appearance.lamp);
+  host.glow.style.transform='translate('+(((.5+ball[0]*scale/view)/.53-.5)*100)+'%,'+
+    (((.5-ball[1]*scale/view)/.53-.5)*100)+'%) scale('+(1+.25*amount)+')';
+  host.glow.style.opacity=String(.42+amount*.27);
 }
 // Times are in seconds. A stopped gesture settles from its last pose while
 // the gaze is already free to follow the pointer or the project carousel.
@@ -738,8 +890,12 @@ function sampleMove(game,now){
   const hop=(a,b)=>max(0,1-((2*t-a-b)/(b-a))**2);
   const side=game.side;
   let x=0,y=0,z=0,open=0,lift=0,tilt=0,spread=0,light=0,bounce=0,blink=0;
-  let gazeX,gazeY=.78,close=0,lean=0,twist=0,kick=0,jump=0,tuck=0,turn=0;
-  if(game.kind==='dance'){
+  let gazeX,gazeY=.78,close=0,lean=0,twist=0,kick=0,jump=0,tuck=0,turn=0,circle;
+  if(game.kind==='circle'){
+    circle=circleBeat(t,hold(0,circleIntro,duration-circleIntro,duration)*weight);
+    gazeY=.26;
+    blink=max(0,cos(circle.angle*2+.85))**90;
+  }else if(game.kind==='dance'){
     // Twelve beats at 144 BPM. Step on the beat, lead with the eyes and
     // let the orb trail the shoulders. Double the footwork in the middle.
     const beat=t*2.4, pi=Math.PI;
@@ -847,8 +1003,9 @@ function sampleMove(game,now){
   }
   // When interrupted, unwind only the shortest distance back to the camera.
   if(release)turn=Math.atan2(sin(turn),cos(turn));
-  const room=game.manual ? (games.includes(game.kind)?0:.045)+.10*abs(sin(game.yaw))**3 : 0;
+  const room=game.manual&&!circle ? (games.includes(game.kind)?0:.045)+.10*abs(sin(game.yaw))**3 : 0;
   return {
+    circle,
     room:room*hold(0,.32,duration-.29,duration)*weight,
     turn:turn*weight,lean:lean*weight,twist:twist*weight,kick:kick*weight,
     jump:jump*weight,tuck:tuck*weight,
@@ -877,6 +1034,12 @@ class LumaPet extends HTMLElement {
     this.glow=root.querySelector('.glow');
     this.back=root.querySelector('img');
     this.surface=root.querySelector('canvas');
+    if(this.hasAttribute('studio')){
+      this.floor=document.createElement('canvas');
+      this.floor.width=this.floor.height=512;
+      this.floor.hidden=true;
+      this.surface.before(this.floor);
+    }
   }
   get scene(){
     const {sceneAt,timeOf}=window.LumaThemes;
@@ -1003,8 +1166,11 @@ class LumaPet extends HTMLElement {
         on(canvas,'webglcontextlost',()=>{init(true);paint();});
       }
     }
+    let wide=1;
     function resize(){
       const width=host.getBoundingClientRect().width;
+      const space=innerWidth-(innerWidth<=780?20:320);
+      wide=max(1,min(1.23,space/max(1,width)));
       const size=max(240,min(1280,Math.round(width*min(3,max(1.55,devicePixelRatio||1)))));
       if(p.size!==size){
         p.size=size;
@@ -1020,7 +1186,15 @@ class LumaPet extends HTMLElement {
       p.scene=host.scene;
       p.yaw=(host.rotation||0)*Math.PI/180+(p.orb?.turn??0);
 
-      const uniforms=engine.render(p);
+      const circle=p.orb?.circle?.amount && host.floor && host.dataset.renderer==='webgl2'
+        ? circleScene(p,wide) : null;
+      const uniforms=engine.render(p,circle);
+      if(host.floor && host.floor.hidden===!!circle){
+        host.floor.hidden=!circle;
+        host.shade.style.display=host.cast.style.display=host.pool.style.display=circle?'none':'';
+        if(!circle)host.surface.style.transform='';
+      }
+      if(circle)return lightCircle(host,circle);
       const viewSpan=uniforms?.[0]??span;
       const gpu=!!uniforms;
       const [x,y]=gpu?lamp(uniforms):[.5,.621-p.jump/span];
@@ -1064,6 +1238,12 @@ class LumaPet extends HTMLElement {
           host.dataset.renderer==='webgl2' && !document.querySelector('dialog[open]')){
           beginMove(games[gameIndex++%games.length],now,false);
         }
+      }
+      // Keep the group on stage across loop boundaries.
+      if(game?.kind==='circle' && game.stop==null && host.loopMoves &&
+        now-game.start>=(circleIntro+circlePeriod)*1000){
+        game.start+=circlePeriod*1000;
+        host.dispatchEvent(new CustomEvent('movestart',{detail:circlePeriod*1000}));
       }
       let orb=game && (!gentle||game.manual) ? sampleMove(game,now) : null;
       if(game&&!orb){

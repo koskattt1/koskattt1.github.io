@@ -300,8 +300,9 @@
   // Scene-tinted motion cues sit on top of the transparent pose renders.
   const moveArt={
     dance:'<path d="M13 28V13l11-3v13" stroke-width="2"/><g fill="currentColor" stroke="none"><ellipse cx="10" cy="28" rx="4" ry="3.3"/><ellipse cx="21" cy="24" rx="4" ry="3.3"/></g><path d="M94 34V21q1 4 5 5"/><ellipse fill="currentColor" cx="92" cy="34" rx="2.5" ry="2"/>',
-    jump:'<path d="M15 76V58m-6 9v-7m88 13V55m6 10v-8"/><ellipse cx="56" cy="101" rx="21" ry="2.4" stroke="none" fill="currentColor" opacity=".23"/>',
+    circle:'<path d="M82 19q14 4 20 17m-9-3 9 3 1-9M30 93Q16 89 10 76m9 3-9-3-1 9"/>',
     spin:'<path d="M16 53C-4 64 10 78 53 77s66-16 43-26M94 58l2-7 7-1"/>',
+    jump:'<path d="M15 76V58m-6 9v-7m88 13V55m6 10v-8"/><ellipse cx="56" cy="101" rx="21" ry="2.4" stroke="none" fill="currentColor" opacity=".23"/>',
     toss:'<path stroke-dasharray="1 5" d="M89 59q11-6 8-14"/><path d="m82 18-1-6m7 7 4-6m0 11 6-2"/>',
     roll:'<path d="M15 48q-11 10-3 27m86 0q9-11 1-23m-7 16 6 7 7-7"/>',
     float:'<path d="M13 19q0 7-7 8 7 0 7 7 1-7 7-7-6-1-7-8ZM98 40q0 6-6 7 6 0 6 7 1-7 6-7-5-1-6-7ZM87 15v8m-4-4h8"/>'
@@ -324,7 +325,7 @@
       pose.prepend(thumbnail('move',kind));
       const label=document.createElement('span');
       label.className='move-name';
-      label.textContent=kind[0].toUpperCase()+kind.slice(1);
+      label.textContent=kind==='circle'?'Circle dance':kind[0].toUpperCase()+kind.slice(1);
       b.append(pose,label,document.createElement('i'));
     }
     let progress;

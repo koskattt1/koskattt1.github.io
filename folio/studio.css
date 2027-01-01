@@ -219,7 +219,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .hours button:focus-visible{outline-offset:-3px}
 .move-bar{display:flex;align-items:center;justify-content:space-between;margin:14px 2px;font:var(--folio-action)}
 .move-bar .sync{gap:9px;margin:0;min-height:36px}
-.moves{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.moves{display:grid;grid-template-columns:1fr 1.24fr repeat(5,1fr);gap:8px}
 .moves button{
   position:relative;flex-direction:column;gap:6px;padding:13px 0 22px;
   border-radius:20px;background:var(--soft);font:var(--folio-caption)
@@ -227,6 +227,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .move-art{position:relative;width:min(100%,112px);aspect-ratio:1;pointer-events:none}
 .move-art img,.move-art svg{position:absolute;inset:0;width:100%;height:100%}
 .move-art svg{stroke-width:2;opacity:.74;color:var(--accent)}
+.moves [data-move=circle] img{transform:scale(1.11)}
 .move-name{display:flex;align-items:center;gap:6px}
 .move-name:before{
   content:'';width:9px;height:10px;background:currentColor;
@@ -258,7 +259,9 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   #tabs{position:static;translate:none;justify-content:space-between;overflow-x:auto;scrollbar-width:none;margin:-8px;padding:8px}
   #tabs button{flex:1;padding:0 6px}
   .move-bar{margin:3px 2px 5px}
-  .moves{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .moves{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .moves [data-move=circle]{grid-column:span 2}
+  .moves [data-move=circle] img{transform:scale(1.23)}
   .moves button{padding:4px 0 12px;border-radius:16px;gap:0;font-size:12px}
   /* Let both rows grow with the reserved height of the mobile panel. */
   .move-art{width:clamp(60px,11px + 12vw,69px)}
@@ -301,6 +304,8 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 /* Reserve room for the tallest tool so the tab row stays put during a hop. */
 @media(min-width:781px){
   .panel{min-height:322px}
+  .move-art{height:112px}
+  .move-art img{object-fit:contain}
   .presets{margin-top:30px}
   .presets button{padding-block:24px}
   .presets img{width:min(100%,112px)}
