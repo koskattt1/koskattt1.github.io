@@ -328,33 +328,11 @@
     float:'<path d="M13 19q0 7-7 8 7 0 7 7 1-7 7-7-6-1-7-8ZM98 40q0 6-6 7 6 0 6 7 1-7 6-7-5-1-6-7ZM87 15v8m-4-4h8"/>'
   };
   function movesPanel(root){
-    root.innerHTML=`<div class="move-bar">
-      <span>Animations</span>
-      <label class="sync">Loop<input type="checkbox" role="switch"></label>
-    </div>
-    <div class="moves" role="group" aria-label="Animations"></div>`;
-    const trigger=$('#motion-toggle'),stop=$('#motion-stop');
-    function menu(open){
-      root.hidden=!open;
-      trigger.setAttribute('aria-expanded',String(open));
-    }
-    trigger.onclick=()=>menu(root.hidden);
-    stop.onclick=()=>{pet.playMove(null);trigger.focus({preventScroll:true})};
-    document.addEventListener('pointerdown',e=>{if(!e.target.closest('.motion-menu'))menu(false)});
-    document.addEventListener('focusin',e=>{if(!e.target.closest('.motion-menu'))menu(false)});
     const loop=root.querySelector('input'),grid=root.querySelector('.moves');
     loop.checked=!!pet.loopMoves;
     loop.onchange=()=>{pet.loopMoves=loop.checked};
     for(const [kind,art] of Object.entries(moveArt)){
-      const b=button(grid,'',()=>{
-        const next=pet.currentMove===kind?null:kind;
-        if(next&&compact.matches){
-          showDetails=false;
-          layout();
-        }
-        pet.playMove(next);
-        if(next&&innerWidth<1020){menu(false);trigger.focus({preventScroll:true})}
-      });
+      const b=button(grid,'',()=>pet.playMove(pet.currentMove===kind?null:kind));
       b.dataset.move=kind;
       const pose=document.createElement('span');
       pose.className='move-art';
@@ -362,13 +340,18 @@
       pose.prepend(thumbnail('move',kind));
       const label=document.createElement('span');
       label.className='move-name';
-      label.textContent=kind==='circle'?'Circle dance':kind[0].toUpperCase()+kind.slice(1);
+      label.textContent=kind[0].toUpperCase()+kind.slice(1);
+      if(kind==='circle'){
+        const suffix=document.createElement('span');
+        suffix.textContent=' dance';
+        label.append(suffix);
+        b.setAttribute('aria-label',label.textContent);
+      }
       b.append(pose,label,document.createElement('i'));
     }
     let progress;
     function sync(){
       progress?.cancel();
-      stop.hidden=!pet.currentMove;
       for(const b of grid.children){
         const active=b.dataset.move===pet.currentMove;
         pressed(b,active);
@@ -386,8 +369,7 @@
     pet.addEventListener('movestart',play);
     document.addEventListener('keydown',e=>{
       if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
-      if(!root.hidden){menu(false);trigger.focus({preventScroll:true})}
-      else pet.playMove(null);
+      pet.playMove(null);
     });
     sync();
   }
