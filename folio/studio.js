@@ -3,7 +3,7 @@
   const pet = $('luma-pet');
   function checkRenderer(){
     if(pet.dataset.renderer!=='poster')return;
-    for(const selector of ['.panel','.stage-footer','#send-luma','.tools','.motion-menu','#details','#adjust','#save'])$(selector).hidden=true;
+    for(const selector of ['.panel','.stage-footer','#send-luma','.turn','.motion-menu','#details','#adjust','#save'])$(selector).hidden=true;
     $('#message').textContent='Luma studio needs WebGL 2. Try enabling hardware acceleration in your browser.';
   }
   const {sceneAt, presets, palette:applyPalette} = window.LumaThemes;
@@ -184,7 +184,7 @@
     ({model,drafts}=from.pop());
     render();
   }
-  function ruler(parent,output,{label,min=0,max,value,format,change,unit=1,major=10,loop=false,labels=false}){
+  function ruler(parent,output,{label,min=0,max,value,format,change,unit=1,major=10,loop=false,labels=false,model}){
     const track=document.createElement('div');
     track.className='ruler';
     track.tabIndex=0;
@@ -256,32 +256,49 @@
       if(reduced.matches){draw(Math.round(pos));stop()}
       else frame=requestAnimationFrame(glide);
     }
-    track.onpointerdown=e=>{
-      if(e.button!==0||drag)return;
-      stop();
-      track.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,x:e.clientX,start:e.clientX,time:e.timeStamp,moved:false};
-    };
-    track.onpointermove=e=>{
-      if(drag?.id!==e.pointerId)return;
-      if(!drag.moved&&Math.abs(e.clientX-drag.start)<3)return;
-      drag.moved=true;
-      const dx=drag.x-e.clientX;
-      velocity=.4*velocity+.6*dx/Math.max(8,e.timeStamp-drag.time);
-      drag.x=e.clientX;
-      drag.time=e.timeStamp;
-      draw(pos+dx/scale);
-    };
-    track.onpointerup=track.onpointercancel=track.onlostpointercapture=e=>{
-      if(drag?.id!==e.pointerId)return;
-      const released=e.type==='pointerup';
-      if(released&&!drag.moved){
-        const box=track.getBoundingClientRect();
-        draw(pos+(e.clientX-box.left-box.width/2)/scale);
-      }
-      settle(released&&e.timeStamp-drag.time<80?velocity:0);
-      drag=null;
-    };
+    // The model follows the hand. The ruler moves under a stationary marker.
+    let turned=false;
+    for(const surface of [track,model]){
+      const direct=surface===model;
+      surface.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0||drag)return;
+        stop();
+        turned=false;
+        surface.setPointerCapture(e.pointerId);
+        const perPixel=direct?180/Math.max(180,surface.clientWidth):-1/scale;
+        drag={id:e.pointerId,x:e.clientX,start:e.clientX,time:e.timeStamp,moved:false,perPixel};
+      };
+      surface.onpointermove=e=>{
+        if(drag?.id!==e.pointerId)return;
+        if(!drag.moved&&Math.abs(e.clientX-drag.start)<(direct?5:3))return;
+        drag.moved=true;
+        const dx=e.clientX-drag.x;
+        velocity=.4*velocity-.6*dx/Math.max(8,e.timeStamp-drag.time);
+        drag.x=e.clientX;
+        drag.time=e.timeStamp;
+        draw(pos+dx*drag.perPixel);
+      };
+      surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
+        if(drag?.id!==e.pointerId)return;
+        const released=e.type==='pointerup';
+        if(direct){
+          turned=drag.moved;
+          draw(Math.round(pos));
+        }else{
+          if(released&&!drag.moved){
+            const box=track.getBoundingClientRect();
+            draw(pos+(e.clientX-box.left-box.width/2)/scale);
+          }
+          settle(released&&e.timeStamp-drag.time<80?velocity:0);
+        }
+        drag=null;
+      };
+    }
+    // A pointer release can dispatch a click even after a full spin.
+    model.addEventListener('click',e=>{
+      if(turned&&e.detail>0)e.stopImmediatePropagation();
+      turned=false;
+    },true);
     track.addEventListener('wheel',e=>{
       const delta=e.shiftKey&& !e.deltaX?e.deltaY:e.deltaX;
       if(drag||e.ctrlKey||!delta||(!e.shiftKey&&Math.abs(delta)<Math.abs(e.deltaY)))return;
@@ -312,7 +329,7 @@
   });
   restoreRotation.disabled=true;
   const rotation=ruler(turn,turn.firstChild,{
-    label:'Rotate Luma',max:359,value:0,unit:5,major:45,loop:true,format:n=>n+'°',
+    model:pet,label:'Rotate Luma',max:359,value:0,unit:5,major:45,loop:true,format:n=>n+'°',
     change:n=>{pet.rotation=n;restoreRotation.disabled=n===0;pet.refresh()}
   });
   turn.append(restoreRotation);

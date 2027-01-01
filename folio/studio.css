@@ -86,7 +86,7 @@ body{position:relative;overflow-x:clip}
   linear-gradient(var(--sky-edge,#a9bfdf) calc(var(--feet,45%) - 10vh),var(--floor,#c0d5ec) var(--feet,45%))}
 .sky canvas{opacity:0}
 header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px var(--pad) 0}
-header a,#save,.tools,#send-luma,.panel,.turn,#adjust{
+header a,#save,.tools,#send-luma,.panel,#adjust{
   background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff4,0 6px 24px #2034580e;
   -webkit-backdrop-filter:blur(16px) saturate(125%);backdrop-filter:blur(16px) saturate(125%);
 }
@@ -96,12 +96,16 @@ header a{justify-self:start}
 main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(--pad) max(var(--pad),env(safe-area-inset-bottom))}
 
 .stage{
-  --side:clamp(224px,21vw,292px);position:relative;display:grid;place-items:center;
+  --side:clamp(224px,21vw,292px);position:relative;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);
   flex:1;width:100%;min-height:310px;padding:44px 0 50px;container-type:size;--height:40svh
 }
-.stage luma-pet{display:block;width:min(100% - 2 * var(--side),var(--height) - 58px,680px);aspect-ratio:1;cursor:pointer;position:relative}
-.tools,#send-luma{position:absolute;top:16px;display:flex;align-items:center;z-index:1}
-.tools{left:0;border-radius:28px;padding:2px}
+.stage luma-pet{
+  display:block;width:min(100% - 2 * var(--side),var(--height) - 58px,680px);aspect-ratio:1;
+  cursor:grab;touch-action:pan-y pinch-zoom;position:relative
+}
+.stage luma-pet:active{cursor:grabbing}
+.turn,#send-luma{position:absolute;top:16px;display:flex;align-items:center;z-index:1}
+.tools{display:flex;align-items:center;border-radius:28px;padding:2px;z-index:1}
 .tools button{width:38px;height:38px}
 .tools svg,#send-luma svg{width:18px;height:18px}
 #send-luma{right:0;font:var(--folio-caption)}
@@ -132,7 +136,8 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .moves i{position:absolute;bottom:4px;left:calc(var(--pose) + 19px);right:12px;height:2px;border-radius:2px;background:var(--accent);scale:0 1;transform-origin:left}
 .stage-footer{position:absolute;bottom:14px;display:flex;justify-content:center;align-items:center;gap:10px;width:100%;pointer-events:none}
 .stage-footer>*{pointer-events:auto}
-.turn{width:min(68%,264px);display:flex;align-items:center;padding:0 6px 0 12px;border-radius:24px}
+.turn{width:264px;height:42px;gap:6px}
+.turn .restore{width:41px}
 .turn .ruler:after{background:var(--accent)}
 #adjust{position:absolute;right:0;gap:6px;padding:0 14px;font:var(--folio-caption);font-weight:500}
 #adjust[aria-expanded=true]{background:var(--selected)}
@@ -307,7 +312,7 @@ body[data-tone] dialog{
 }
 @media(min-width:781px){
   .stage-footer{display:contents}
-  .turn{position:absolute;bottom:14px}
+  .tools{position:absolute;bottom:14px}
   #adjust{top:16px;right:145px;height:42px}
   #details{bottom:12px}
   #details:has(> :nth-child(8)){gap:clamp(2px,12cqh - 65px,14px)}
@@ -348,13 +353,15 @@ body[data-tone] dialog{
   #save{padding-inline:13px}
   header a,#send-luma{width:38px;gap:0;padding:0}
   header a span,#send-luma span{display:none}
-  .stage{--side:min(51vw,250px);--stage-top:120px;min-height:268px;padding:var(--stage-top) 0 48px;grid-template-rows:minmax(0,1fr)}
+  .stage{--side:min(51vw,250px);--stage-top:120px;min-height:268px;padding:var(--stage-top) 0 48px}
   .stage luma-pet{width:min(90vw,var(--height) - var(--stage-top) - 28px)}
   .adjusting .stage luma-pet{
     width:min(100% - var(--side),var(--height) - var(--stage-top) - 28px);translate:calc(var(--side) / -2) 0
   }
-  .tools,#send-luma{top:10px}
-  .tools button{width:33px;min-height:32px;height:32px}
+  .turn,#send-luma{top:10px}
+  .turn{left:0;width:min(100% - 148px,264px);height:38px;gap:2px}
+  .turn .restore{width:32px}
+  .tools button{width:38px;min-height:34px;height:34px}
   #motion-list{
     --pose:clamp(32px,10vw,40px);top:54px;width:100%;max-height:none;padding:0;overflow:visible
   }
@@ -369,7 +376,6 @@ body[data-tone] dialog{
   .moves i{left:12%;right:12%;bottom:0}
   .moves button:focus-visible{outline-offset:-1px}
   .stage-footer{bottom:8px}
-  .turn{width:min(64%,244px)}
   #adjust{position:static;min-height:34px;padding-inline:11px}
   #details{top:var(--stage-top);bottom:50px;gap:3px}
   .panel{padding:9px 11px 12px;border-radius:26px}
@@ -426,7 +432,6 @@ body[data-tone] dialog{
 }
 @media (max-width:370px){
   #tabs button{font-size:11px;padding-inline:2px}
-  .tools button{width:27px}
   #save{font-size:12px;padding-inline:9px}
   .panel{padding-inline:8px}
   #editor .picker-head{gap:2px}
