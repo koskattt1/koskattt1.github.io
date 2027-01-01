@@ -658,6 +658,13 @@
     root.replaceChildren(list);
     function add(source,label,art,select){
       const b=tile(source==='custom'?root:list,label,art,select);
+      if(source!=='custom'){
+        const edit=button(b.parentElement,'',()=>{select();enterEditor()});
+        edit.className='edit-look';
+        edit.title='Edit '+label;
+        edit.setAttribute('aria-label',edit.title);
+        edit.append(icon('edit'));
+      }
       const reset=resetButton(b.parentElement,label+' preset',()=>{
         remember();
         if(model.source===source)model=design(source,model.base);
@@ -719,7 +726,6 @@
     render();
     $('#tabs [aria-pressed=true]').focus({preventScroll:true});
   }
-  $('#customize').onclick=enterEditor;
   $('#looks').onclick=()=>{
     editing=false;
     render();
