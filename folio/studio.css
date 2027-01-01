@@ -39,8 +39,6 @@ dialog p,dialog h3{margin:0}
   box-shadow:inset 0 0 0 1px #ffffff24,0 24px 80px #10163333;
 }
 #ready::backdrop,#delete-dialog::backdrop{background:#1116244d;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-#delete-look{color:var(--quiet);gap:6px}
-#delete-look:hover{background:var(--soft);color:var(--ink)}
 #delete-dialog{width:min(360px,100% - 24px);padding:22px;border-radius:30px}
 #delete-dialog canvas{display:block;width:min(108px,22dvh);margin:auto}
 #delete-title{margin:8px 0;font:500 21px/1.25 var(--font-sans);letter-spacing:-.035em;overflow-wrap:anywhere}
@@ -165,7 +163,9 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .picker-head h2{font:var(--folio-action);margin:0 0 0 6px}
 .picker-head button{font:var(--folio-caption);font-weight:500;gap:5px;padding-inline:13px}
 .picker-head svg{width:16px;height:16px}
-#looks{background:var(--soft)}
+.create-actions{display:flex;align-items:center;gap:6px}
+.create-actions .restore{order:-1;padding:0}
+#looks,#create-look{background:var(--soft)}
 #tabs{display:flex;gap:3px;position:absolute;left:50%;translate:-50% 0}
 /* The moving pill must pass behind every label in either direction. */
 #tabs button{position:relative;z-index:1;color:var(--quiet)}
@@ -179,10 +179,6 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(94px,1fr);gap:8px;
   margin:10px -5px -5px;padding:5px;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain
 }
-.presets{display:grid;grid-template-columns:minmax(0,6fr) minmax(94px,1fr);gap:8px;align-items:center}
-.presets.has-saves{grid-template-columns:minmax(0,7fr) minmax(94px,1fr)}
-.presets .create{margin-top:15px}
-.presets.collection .tiles{grid-auto-columns:minmax(106px,1fr)}
 .tile{min-width:0;position:relative}
 .pick{
   height:136px;width:100%;display:flex;flex-direction:column;border-radius:21px;
@@ -191,19 +187,18 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .pick[aria-pressed=true]{background:var(--selected);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:500}
 .pick span{max-width:100%;padding-inline:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick img,.pick canvas{width:94px;height:94px;max-width:100%;object-fit:contain;pointer-events:none}
-.tile :is(.restore,.edit-look){
+.tile :is(.restore,.edit-look,.delete-look){
   position:absolute;right:var(--inset,5px);top:var(--inset,5px);z-index:1;
+  width:30px;min-height:30px;
   background:color-mix(in srgb,var(--scene-page) 92%,transparent);box-shadow:0 1px 6px #18365b1f
 }
-.presets .tiles .restore{left:var(--inset,5px);right:auto}
-.edit-look{width:30px;min-height:30px;color:var(--accent);opacity:0;pointer-events:none}
-.edit-look svg{width:16px;height:16px}
+.presets :is(.restore,.delete-look){left:var(--inset,5px);right:auto}
+.presets .restore:has(+.delete-look){top:38px}
+.edit-look{color:var(--accent);opacity:0;pointer-events:none}
+.edit-look svg,.delete-look svg{width:16px;height:16px}
 .pick[aria-pressed=true]+.edit-look,.tile:focus-within .edit-look{opacity:1;pointer-events:auto}
 .eye-pair{width:50px;fill:currentColor;stroke:none;height:94px}
 .pick i{display:block;position:relative;margin-block:20px;aspect-ratio:1;height:54px;border-radius:50%;flex:none}
-.create .pick{border:1px dashed color-mix(in srgb,var(--ink) 32%,transparent)}
-.plus:before,.plus:after{content:'';width:45%;height:2px;background:currentColor;border-radius:4px;position:absolute;top:calc(50% - 1px);left:27.5%}
-.plus:after{rotate:90deg}
 [data-part=Scene] i{
   background:radial-gradient(circle at 56% 44%,var(--sun) 0 15%,#fff4 18%,transparent 42%),var(--sky);
   box-shadow:inset 0 0 0 1px #0001,0 1px 3px #11203413
@@ -337,15 +332,16 @@ body[data-tone] dialog{
 @media (hover:hover){
   .moves button:hover{color:var(--accent)}
   .tools button:enabled:hover,.restore:enabled:hover,#tabs button:hover,
-  .edit-look:hover,#looks:hover,#adjust:hover,.pick[aria-pressed=false]:hover{
+  .edit-look:hover,#looks:hover,#create-look:hover,#adjust:hover,.pick[aria-pressed=false]:hover{
     background:var(--selected);color:var(--ink)
   }
+  .tile .delete-look:hover,.tile .delete-look:hover:before{background:#c33140;color:white}
   .pick:hover img,.pick:hover canvas{scale:1.045}
   .tile:hover .edit-look{opacity:1;pointer-events:auto}
   .range:hover:not(:active) .lens{scale:1.1}
 }
 @media(prefers-reduced-motion:no-preference){
-  .pick,.tools button,.restore,#tabs button,#looks,.edit-look,#adjust,.moves button{transition:background-color .2s,box-shadow .2s,color .2s,opacity .15s}
+  .pick,.tools button,.restore,.picker-head button,.edit-look,.delete-look,#adjust,.moves button{transition:background-color .2s,box-shadow .2s,color .2s,opacity .15s}
   .pick img,.pick canvas,.lens,.sync input:before{transition:scale .32s cubic-bezier(.2,1.6,.32,1),transform .2s}
   .tile .restore,#motion-list,#details,.choices,.presets{animation:appear .2s ease-out}
   @keyframes appear{from{opacity:0;translate:0 5px}}
@@ -397,39 +393,35 @@ body[data-tone] dialog{
   #tabs button{flex:1;padding-inline:5px}
   #editor .picker-head{gap:6px}
   .panel{--tile-height:clamp(74px,11svh,100px)}
-  .tiles,.presets:not(.collection){
+  .tiles{
     grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
     margin:4px -5px -5px;padding:5px;
     max-height:calc(2 * var(--tile-height) + 16px);overscroll-behavior-y:contain
   }
-  .choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .choices,.presets:not(:has(.tile:nth-child(7))){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .presets:has(.tile:nth-child(7):last-child){grid-template-columns:repeat(12,minmax(0,1fr))}
+  .presets:has(.tile:nth-child(7):last-child) .tile{grid-column:span 3}
+  .presets:has(.tile:nth-child(7):last-child) .tile:nth-child(n+5){grid-column:span 4}
+  .presets:has(.tile:nth-child(9)){max-height:calc(2.22 * var(--tile-height) + 16px)}
   .choices[data-part=Coat]{grid-template-columns:repeat(6,minmax(0,1fr))}
   .choices[data-part=Coat] .tile{grid-column:span 2}
   .choices[data-part=Coat] .tile:nth-child(n+4){grid-column:span 3}
   .choices[data-part=Pattern]{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .presets:not(.collection) .tiles{display:contents}
-  .presets:not(.collection) .create{margin:0}
-  .presets:not(.has-saves) .create{grid-column:span 2}
-  .presets.collection{grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:6px}
-  .presets.collection .tiles{
-    grid-template-columns:repeat(3,minmax(0,1fr));max-height:calc(2.22 * var(--tile-height) + 16px)
-  }
-  .presets.collection .create{margin-top:9px}
-  .presets.collection .create .pick{height:calc(2.22 * var(--tile-height) + 6px)}
   .pick{height:var(--tile-height);padding:2px 4px 7px;gap:1px;font-size:12px;border-radius:17px}
   .pick img,.pick canvas,.eye-pair{height:calc(var(--tile-height) - 28px)}
   .pick i{height:36px;margin-block:calc((var(--tile-height) - 64px) / 2)}
-  .tile :is(.restore,.edit-look){--inset:2px;width:27px;height:27px;min-height:27px}
+  .tile :is(.restore,.edit-look,.delete-look){--inset:2px;width:27px;height:27px;min-height:27px}
+  .presets .restore:has(+.delete-look){top:29px}
 }
 @media (max-width:560px){
-  .presets .tiles :is(.restore,.edit-look){
+  .presets :is(.restore,.edit-look,.delete-look){
     --inset:1px;background:none;box-shadow:none
   }
-  .presets .tiles :is(.restore,.edit-look):before{
+  .presets :is(.restore,.edit-look,.delete-look):before{
     content:'';position:absolute;inset:3px;z-index:-1;border-radius:50%;
     background:color-mix(in srgb,var(--scene-page) 92%,transparent);box-shadow:0 1px 4px #18365b1f
   }
-  .presets .tiles :is(.restore,.edit-look) svg{width:14px;height:14px}
+  .presets :is(.restore,.edit-look,.delete-look) svg{width:14px;height:14px}
   .presets .pick :is(img,canvas){translate:0 2px}
   .move-name span{display:none}
   #looks{font-size:0;gap:0;width:32px;padding-inline:0}

@@ -654,8 +654,12 @@
     portraits.set(item.id,canvas);
     return canvas;
   }
+  const list=$('.presets'),createButton=$('#create-look');
+  function selectedLook(){
+    return list.querySelector('[aria-pressed=true]')||createButton;
+  }
   function revealLook(){
-    const list=$('.presets .tiles'),pick=list?.querySelector('[aria-pressed=true]');
+    const pick=list.querySelector('[aria-pressed=true]');
     if(!pick||!list.clientWidth)return;
     const frame=list.getBoundingClientRect(),box=pick.getBoundingClientRect();
     if(box.left<frame.left||box.right>frame.right)
@@ -663,8 +667,8 @@
     if(box.top<frame.top||box.bottom>frame.bottom)
       list.scrollTop+=box.top-frame.top+(box.height-frame.height)/2;
   }
-  new ResizeObserver(revealLook).observe($('.presets'));
-  const deleteButton=$('#delete-look'),deletion=$('#delete-dialog');
+  new ResizeObserver(revealLook).observe(list);
+  const deletion=$('#delete-dialog');
   $('#cancel-delete').onclick=()=>deletion.close();
   function confirmDeletion(item){
     const error=$('#delete-error');
@@ -688,40 +692,45 @@
       }
       portraits.delete(item.id);
       drafts.delete(item.id);
-      const next=currentLook();
-      model=drafts.get(next.id)??design(next.id,next.look);
-      drafts.delete(next.id);
+      if(model.source===item.id){
+        const next=currentLook();
+        model=drafts.get(next.id)??design(next.id,next.look);
+        drafts.delete(next.id);
+      }
       deletion.close();
       render();
-      $('.presets [aria-pressed=true]').focus({preventScroll:true});
+      selectedLook().focus({preventScroll:true});
     };
     deletion.showModal();
   }
+  function resetLook(source,target){
+    remember();
+    if(model.source===source)model=design(source,model.base);
+    else drafts.delete(source);
+    paint();
+    target.focus({preventScroll:true});
+  }
+  createButton.onclick=()=>{
+    choose('custom',{...defaults,sceneTime:state.sceneTime,syncTime:state.syncTime});
+    enterEditor();
+  };
+  const resetCustom=resetButton(createButton.parentElement,'custom preset',()=>resetLook('custom',createButton));
   function gallery(){
-    const root=$('.presets');
-    const list=document.createElement('div');
-    list.className='tiles';
-    root.replaceChildren(list);
+    list.replaceChildren();
     function add(source,label,art,select){
-      const b=tile(source==='custom'?root:list,label,art,select);
-      if(source!=='custom'){
-        const edit=button(b.parentElement,'',()=>{select();enterEditor()});
-        edit.className='edit-look';
-        edit.title='Edit '+label;
-        edit.setAttribute('aria-label',edit.title);
-        edit.append(icon('edit'));
-      }
-      const reset=resetButton(b.parentElement,label+' preset',()=>{
-        remember();
-        if(model.source===source)model=design(source,model.base);
-        else drafts.delete(source);
-        paint();b.focus({preventScroll:true});
-      });
+      const b=tile(list,label,art,select);
+      const edit=button(b.parentElement,'',()=>{select();enterEditor()});
+      edit.className='edit-look';
+      edit.title='Edit '+label;
+      edit.setAttribute('aria-label',edit.title);
+      edit.append(icon('edit'));
+      const reset=resetButton(b.parentElement,label+' preset',()=>resetLook(source,b));
       updates.push(()=>{
         const active=source===model.source;
         pressed(b,active);
         reset.hidden=active?!modified():!drafts.has(source);
       });
+      return b.parentElement;
     }
     for(const [name,patch] of Object.entries(looks)){
       add(name,name,thumbnail('look',name.toLowerCase()),()=>choose(name,{
@@ -729,26 +738,20 @@
       }));
     }
     const {items}=LumaLooks.read();
-    const saved=new Map();
     items.forEach((item,index)=>{
       const label=item.name||'Luma '+(items.length-index);
-      saved.set(item.id,{...item,label});
-      add(item.id,label,portrait(item),()=>choose(item.id,item.look));
+      const wrap=add(item.id,label,portrait(item),()=>choose(item.id,item.look));
+      const remove=button(wrap,'',()=>confirmDeletion({...item,label}));
+      remove.className='delete-look';
+      remove.title='Delete '+label;
+      remove.setAttribute('aria-label',remove.title);
+      remove.setAttribute('aria-haspopup','dialog');
+      remove.setAttribute('aria-controls',deletion.id);
+      remove.append(icon('close'));
     });
-    updates.push(()=>{deleteButton.hidden=!saved.has(model.source)});
-    deleteButton.onclick=()=>{
-      const selected=saved.get(model.source);
-      if(selected)confirmDeletion(selected);
-    };
-    const plus=document.createElement('i');
-    plus.className='plus';
-    add('custom','Create',plus,()=>{
-      choose('custom',{...defaults,sceneTime:state.sceneTime,syncTime:state.syncTime});
-      enterEditor();
+    updates.push(()=>{
+      resetCustom.hidden=model.source==='custom'?!modified():!drafts.has('custom');
     });
-    root.lastChild.classList.add('create');
-    root.classList.toggle('collection',items.length>1);
-    root.classList.toggle('has-saves',items.length>0);
   }
   function layout(){
     const show=editing&&!!$('#details').childElementCount;
@@ -784,8 +787,7 @@
   $('#looks').onclick=()=>{
     editing=false;
     render();
-    const chosen=$('.presets [aria-pressed=true]');
-    chosen?.focus({preventScroll:true});
+    selectedLook().focus({preventScroll:true});
   };
   $('#adjust').onclick=()=>{showDetails=!showDetails;layout()};
   compact.addEventListener('change',()=>{showDetails=!compact.matches;layout()});
