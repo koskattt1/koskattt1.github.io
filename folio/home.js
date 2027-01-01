@@ -174,6 +174,7 @@
     };
     slot.classList.remove('docked');
     pet.classList.add('in-flight');
+    if (contacts) window.lumaLanding?.prepare();
     pet.leap = {gaze:contacts ? .72 : -.65, tuck:0, stretch:0};
     pet.refresh?.();
   }
@@ -198,6 +199,7 @@
       if (!f.landed) {
         f.landed = true;
         anchorPet();
+        if (atContacts) window.lumaLanding?.play();
         leap.gaze = leap.tuck = 0;
         pet.refresh?.();
       }

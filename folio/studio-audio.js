@@ -1,4 +1,4 @@
-// Web Audio cues adapted from Bencho's Plop, Drip, Notch, Cork, Gulp, Boing and Glass.
+// Web Audio cues adapted from Bencho's Plop, Drip, Notch, Cork, Gulp, Boing, Thud and Glass.
 // Each layer describes a short sound in Hz, milliseconds and linear gain.
 (() => {
   const toggle = document.querySelector('#studio-sound');
@@ -28,6 +28,11 @@
       {hz:260, to:430, glide:40, ms:70, gain:.045, atk:3},
       {hz:430, to:350, ms:60, gain:.02, at:42, atk:3}
     ],
+    landing: [
+      {hz:145, to:86, glide:38, ms:128, gain:.076, atk:4},
+      {hz:290, to:172, glide:38, ms:87, gain:.028, atk:4},
+      {hz:850, ms:30, gain:.032, noise:true, q:-3, atk:3}
+    ],
     saved: [
       {hz:1500, ms:5, gain:.024, noise:true, q:-3, atk:1},
       {hz:392, ms:500, gain:.032, atk:3},
@@ -39,7 +44,11 @@
 
   const key = 'ck.luma.sound';
   let enabled = true, context, noise, lastTick = -Infinity;
-  try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
+  function readPreference() {
+    try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
+    if (!enabled && context) release();
+  }
+  readPreference();
   function sync() {
     toggle.setAttribute('aria-pressed', String(enabled));
     toggle.title = enabled ? 'Mute sounds' : 'Turn on sounds';
@@ -50,6 +59,30 @@
   }
   function audioContext() {
     return context ??= new AudioContext({latencyHint:'interactive'});
+  }
+  window.addEventListener('pagehide', release);
+  if (!toggle) {
+    // Prepare on a gesture or at takeoff. Never queue a blocked touchdown
+    // to play later when a different interaction unlocks the audio device.
+    function prepare() {
+      if (!enabled || document.hidden || context?.state === 'running') return;
+      try {
+        const ctx = audioContext();
+        if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      } catch {}
+    }
+    for (const event of ['pointerdown','keydown','touchend']) {
+      document.addEventListener(event, prepare, {passive:true});
+    }
+    window.addEventListener('pageshow', readPreference);
+    window.addEventListener('storage', e => {
+      if (e.key === key || e.key === null) readPreference();
+    });
+    window.lumaLanding = {
+      prepare,
+      play() { if (context?.state === 'running') play('landing'); }
+    };
+    return;
   }
   // Warm up the device on the first press. Only a committed action makes a sound.
   document.addEventListener('pointerdown', e => {
@@ -64,7 +97,7 @@
     let source;
     if (n.noise) {
       if (!noise) {
-        noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .02), ctx.sampleRate);
+        noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .03), ctx.sampleRate);
         const data = noise.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       }
@@ -117,6 +150,5 @@
   };
   sync();
   toggle.hidden = false;
-  window.addEventListener('pagehide', release);
   window.studioSound = play;
 })();
