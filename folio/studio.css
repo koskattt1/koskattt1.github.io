@@ -49,8 +49,8 @@ dialog p,dialog h3{margin:0}
 .delete-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #confirm-delete{background:#c33140;color:white}
 #confirm-delete:hover{background:#ab2432}
-.ready-bar,.ready-bar p,.ready-links,.nickname{display:flex;align-items:center}
-.ready-bar,.ready-links{justify-content:space-between;font:var(--folio-caption)}
+.ready-bar,.ready-bar p,.nickname{display:flex;align-items:center}
+.ready-bar{justify-content:space-between;font:var(--folio-caption)}
 .ready-bar p{gap:6px;color:var(--secondary);text-align:left}
 #ready #close-ready{position:static;width:40px;height:40px;flex:none;margin-right:-8px}
 #ready:focus,.ready-bar #close-ready:focus:not(:focus-visible){outline:none}
@@ -62,18 +62,22 @@ dialog p,dialog h3{margin:0}
 .nickname input::placeholder{color:var(--secondary);font-size:18px;font-weight:400;letter-spacing:-.02em}
 .nickname input:focus,.nickname input:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 #suggest{position:absolute;right:0;width:40px;rotate:-12deg;color:var(--secondary)}
-#ready #share-saved{width:100%;min-height:52px;border-radius:32px;background:var(--ink);color:var(--page);font-weight:500}
-#ready #share-saved:hover{opacity:.9}
-#share-saved svg{width:17px;height:17px}
-.ready-links{border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
-.ready-links a{min-height:44px;gap:5px;color:var(--secondary)}
-.ready-links a:first-child,.ready-links a:hover{color:var(--ink)}
-.ready-links svg{width:15px;height:15px}
+.ready-actions{display:grid;gap:10px;font:var(--folio-action)}
+.ready-actions a{min-height:52px;background:var(--ink);color:var(--page)}
+.ready-actions a:hover{opacity:.9}
+#share-saved{min-height:48px;background:var(--line);color:var(--ink)}
+#share-saved:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.ready-actions svg{width:17px;height:17px}
+.ready-contact{margin-top:12px;min-height:44px;gap:5px;font:var(--folio-caption);color:var(--secondary)}
+.ready-contact:hover{color:var(--ink)}
+.ready-contact svg{width:15px;height:15px}
 @media(max-height:500px){
   #ready{padding-block:10px}
-  #saved-pet{width:24dvh;margin:4px auto}
-  .nickname{margin-bottom:14px}
-  .ready-links{margin-top:14px;padding-top:4px}
+  #saved-pet{width:22dvh;margin:0 auto}
+  .nickname{margin-bottom:8px}
+  .ready-actions{gap:8px}
+  .ready-actions a,#share-saved{min-height:44px}
+  .ready-contact{margin-top:4px}
 }
 @media(prefers-reduced-motion:no-preference){
   #ready[open],#delete-dialog[open]{animation:ready-in .26s ease-out}
