@@ -1,4 +1,12 @@
 One-time code (https://bencho.dev/blocks/one-time-code)
+Luma Studio interaction adaptations:
+Liquid tooltip (https://bencho.dev/blocks/glide-tip)
+Drip slider (https://bencho.dev/blocks/drip-slider)
+Liquid toggle (https://bencho.dev/blocks/liq-toggle)
+Magnetic select (https://bencho.dev/blocks/magnet-select)
+Edge light (https://bencho.dev/blocks/edge-light)
+Dice (https://bencho.dev/blocks/dice)
+
 MIT License
 Copyright (c) Bencho
 

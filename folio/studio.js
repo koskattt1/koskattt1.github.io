@@ -159,6 +159,7 @@
     const scene=pet.scene;
     document.body.dataset.tone=scene.tone;
     if(document.body.dataset.air!==scene.air)document.body.dataset.air=scene.air;
+    document.body.style.setProperty('--orb-light',state.lamp);
     applyPalette(document.body,scene,state);
     window.studioLight?.(scene);
     $('#undo').disabled=!past.length;
@@ -481,9 +482,12 @@
     const row=document.createElement('div');
     row.className='adjust-row';
     row.innerHTML='<div class="adjust-label"><label></label><output></output></div>'+
-      '<div class="range"><div class="track"><span class="lens"></span></div><input type="range"></div>';
+      '<div class="range"><div class="track"><span class="lens"></span></div><input type="range">'+
+      '<span class="readout" aria-hidden="true"><span></span><b></b></span></div>';
     parent.append(row);
     const head=row.firstChild,name=head.querySelector('label'),input=row.querySelector('input'),output=head.querySelector('output');
+    const readout=input.nextElementSibling;
+    readout.firstChild.textContent=label;
     input.id='range-'+key;
     name.htmlFor=input.id;
     output.setAttribute('for',input.id);
@@ -506,7 +510,7 @@
       const value=read(),text=format(value);
       if(input.valueAsNumber!==value)input.value=value;
       row.style.setProperty('--value',(value-min)/(max-min)*100+'%');
-      output.textContent=text;
+      if(output.textContent!==text)output.textContent=readout.lastChild.textContent=text;
       input.setAttribute('aria-valuetext',text);
       revert.disabled=dirty?!dirty():value===baseline;
     });

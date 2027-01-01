@@ -10,7 +10,7 @@ svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:r
 h1{font:var(--folio-heading);margin:0}
 #message{position:absolute;top:58px;pointer-events:none;background:#202126;color:white;border-radius:24px;padding:9px 16px;font:var(--folio-caption);max-width:92%;text-align:center;z-index:2}
 #message:empty{display:none}
-#shuffle svg{transform:rotate(-12deg)}
+#shuffle svg,#shuffle .die{rotate:-12deg}
 output{font:var(--folio-caption)}
 /* Fine adjustment and turntable */
 .ruler{width:100%;position:relative;overflow:hidden;height:42px;cursor:ew-resize;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;mask-image:linear-gradient(90deg,transparent,#000 18% 82%,transparent)}
@@ -23,10 +23,17 @@ output:has(span){display:flex;overflow:hidden;font-variant-numeric:tabular-nums}
 .turn output{font-size:12px;width:37px;margin-right:4px;flex:none;justify-content:center}
 .turn .ruler{height:32px}
 .sync{margin-top:12px;font:var(--folio-caption);display:flex;align-items:center;justify-content:space-between;cursor:pointer}
-.sync input{appearance:none;margin:0;background:color-mix(in srgb,var(--ink) 22%,transparent);width:42px;height:25px;border-radius:20px;padding:3px}
-.sync input:before{content:"";display:block;width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002}
-.sync input:checked{background:var(--accent)}
-.sync input:checked:before{transform:translateX(17px)}
+.sync input{
+  --pos:0;--progress:var(--drag,var(--pos));--off:color-mix(in srgb,var(--ink) 22%,transparent);
+  appearance:none;margin:0;width:42px;height:25px;border-radius:20px;padding:3px;touch-action:pan-y;
+  background:color-mix(in srgb,var(--accent) calc(var(--progress) * 100%),var(--off));
+  box-shadow:inset 0 1px 2px #142a4c12
+}
+.sync input:before{
+  content:"";display:block;width:19px;height:19px;border-radius:50%;background:white;
+  translate:calc(var(--progress) * 17px) 0;box-shadow:0 1px 4px #0002
+}
+.sync input:checked{--pos:1}
 /* The scene keeps its own lighting, independent of the editor. */
 html:has(dialog[open]){overflow:hidden}
 dialog{--page:white;--text:#202125;--ink:#17181c;--secondary:#656872;--line:#f2f3f5;color:var(--text);background:var(--page);border:0}
@@ -121,9 +128,35 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 }
 .stage luma-pet:active{cursor:grabbing}
 .turn,#send-luma{position:absolute;top:16px;display:flex;align-items:center;z-index:1}
-.tools{display:flex;align-items:center;border-radius:28px;padding:2px;z-index:1}
+.tools{position:relative;display:flex;align-items:center;border-radius:28px;padding:2px;z-index:1}
 .tools button{width:38px;height:38px}
 .tools svg,#send-luma svg{width:18px;height:18px}
+.tool-tip,.readout{
+  position:absolute;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  border-radius:24px;white-space:nowrap;opacity:0;color:var(--scene-page);
+  background:color-mix(in srgb,var(--ink) 94%,var(--scene-page));
+  box-shadow:0 3px 10px #0c193318,inset 0 1px 1px #ffffff30;font:var(--folio-caption)
+}
+.tool-tip{bottom:calc(100% + 8px);height:29px;translate:-50% 0;user-select:none;transform-origin:50% 100%}
+.tool-tip span{overflow:hidden}
+.tool-tip.open{opacity:1}
+.die{display:block;width:14px;height:14px;transform-style:preserve-3d}
+button:has(.die)>svg{display:none}
+.die i{
+  position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;
+  border:1.2px solid;border-radius:4px;transform:var(--face,rotateX(0deg)) translateZ(7px)
+}
+.die i:before{content:"";width:1.8px;height:1.8px;border-radius:50%;background:currentColor}
+.die i:first-child:before{box-shadow:-3px -3px,3px -3px,-3px 3px,3px 3px}
+.die i:nth-child(2){--face:rotateY(90deg)}
+.die i:nth-child(3){--face:rotateX(90deg)}
+.die i:nth-child(4){--face:rotateX(-90deg)}
+.die i:nth-child(5){--face:rotateY(-90deg)}
+.die i:nth-child(6){--face:rotateY(180deg)}
+.die i:nth-child(2):before{background:none;box-shadow:-3px -3px,-3px 0,-3px 3px,3px -3px,3px 0,3px 3px}
+.die i:nth-child(3):before{box-shadow:-3px -3px,3px 3px}
+.die i:nth-child(4):before{background:none;box-shadow:-3px -3px,3px -3px,-3px 3px,3px 3px}
+.die i:nth-child(6):before{background:none;box-shadow:-3px -3px,3px 3px}
 #send-luma{right:0;font:var(--folio-caption)}
 #motion-list{
   --pose:clamp(32px,(var(--height) - 176px) / 7,44px);
@@ -188,6 +221,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
 .presets{grid-auto-columns:minmax(88px,1fr)}
 .tile{min-width:0;position:relative}
 .pick{
+  position:relative;
   height:136px;width:100%;display:flex;flex-direction:column;border-radius:21px;
   background:var(--soft);gap:4px;padding:6px 4px 11px;font:var(--folio-caption)
 }
@@ -293,6 +327,14 @@ body[data-tone] dialog{
 }
 .range:has(input:focus-visible) .lens{outline:2px solid var(--accent);outline-offset:3px}
 .range:active .lens{scale:1.28}
+.readout{
+  left:var(--value);translate:calc(-1 * var(--value)) 0;top:0;height:23px;gap:7px;
+  transform:translateY(calc(-100% - 3px));padding:0 10px;max-width:100%;font-size:12px
+}
+.readout span{overflow:hidden;text-overflow:ellipsis;opacity:.84}
+.readout b{font-weight:550;font-variant-numeric:tabular-nums}
+.adjust-row:has(.range input[data-held]) .adjust-label{opacity:0}
+.range input[data-held]+.readout{opacity:1}
 .color-toggle{font-weight:500;min-height:34px;flex:1;justify-content:space-between}
 .color-toggle i{
   width:28px;aspect-ratio:1;border-radius:50%;background:var(--sample);
@@ -347,9 +389,51 @@ body[data-tone] dialog{
   .tile:hover .edit-look{opacity:1;pointer-events:auto}
   .range:hover:not(:active) .lens{scale:1.1}
 }
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .pick:before,.pick:after{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    opacity:0;transition:opacity .34s
+  }
+  .pick:before{
+    background:radial-gradient(50px circle at var(--rim-x) var(--rim-y),color-mix(in srgb,var(--orb-light) 22%,transparent),transparent)
+  }
+  .pick:after{
+    padding:1.5px;
+    background:radial-gradient(68px circle at var(--rim-x) var(--rim-y),white,var(--orb-light) 30%,transparent);
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
+  }
+  .pick:hover:before,.pick:hover:after{opacity:var(--rim,0);transition-duration:.08s}
+}
 @media(prefers-reduced-motion:no-preference){
   .pick,.tools button,.restore,.picker-head button,.edit-look,.delete-look,#adjust,.moves button{transition:background-color .2s,box-shadow .2s,color .2s,opacity .15s}
-  .pick img,.pick canvas,.lens,.sync input:before{transition:scale .32s cubic-bezier(.2,1.6,.32,1),transform .2s}
+  .pick img,.pick canvas,.lens{transition:scale .32s cubic-bezier(.2,1.6,.32,1),transform .2s}
+  .sync input{transition:background-color .22s}
+  .sync input:before{transition:translate .3s cubic-bezier(.2,.85,.25,1.18),scale .32s cubic-bezier(.2,1.8,.42,1)}
+  .sync input[data-held]{transition:none}
+  .sync input[data-held]:before{scale:1.23 .93;transition:scale .12s ease-out}
+  .tool-tip{
+    opacity:0;transform:translateY(21px) scale(.26,.6);
+    transition:opacity .12s,transform .19s ease-in
+  }
+  .tool-tip.open{
+    transform:none;
+    transition:left .28s cubic-bezier(.2,.82,.32,1.1),width .26s cubic-bezier(.2,.8,.32,1.1),
+      opacity .13s,transform .32s cubic-bezier(.22,1.45,.45,1)
+  }
+  .tool-tip.open:after{
+    content:"";position:absolute;top:78%;width:14px;height:18px;border-radius:50%;
+    transform-origin:50% 0;background:inherit;animation:tip-tail .3s both
+  }
+  @keyframes tip-tail{from{scale:1 1.25}to{scale:.25 0}}
+  .readout{
+    transform:translateY(0) scale(.4);transition:opacity .1s,transform .16s ease-in;
+    transform-origin:var(--value) 50%
+  }
+  .range input[data-held]+.readout{
+    transform:translateY(calc(-100% - 3px)) scale(1);
+    transition:opacity .1s,transform .26s cubic-bezier(.22,1.48,.35,1),left .075s ease-out,translate .075s ease-out
+  }
+  .adjust-label{transition:opacity .1s}
   .tile .restore,#motion-list,#details,.choices,.presets{animation:appear .2s ease-out}
   @keyframes appear{from{opacity:0;translate:0 5px}}
 }

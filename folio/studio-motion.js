@@ -182,4 +182,168 @@ SOFTWARE.
   reduced.addEventListener('change', clear);
   window.addEventListener('blur', clear);
   document.addEventListener('visibilitychange', clear);
+
+  // Bencho interactions, adapted for the studio's native controls.
+  // See bencho-license.txt. All actions still belong to studio.js.
+  function toolLabels(bar) {
+    const tip = document.createElement('span');
+    tip.className = 'tool-tip';
+    tip.setAttribute('aria-hidden', 'true'); // Buttons already have accessible names.
+    const text = document.createElement('span');
+    tip.append(text);
+    bar.append(tip);
+    let hideTimer, holdTimer, held, preview;
+    function show(button) {
+      clearTimeout(hideTimer);
+      text.textContent = button.getAttribute('aria-label');
+      tip.style.left = button.offsetLeft + button.offsetWidth / 2 + 'px';
+      tip.style.width = text.scrollWidth + 22 + 'px';
+      if (!reduced.matches && tip.classList.contains('open')) {
+        text.animate({opacity:[0,1]},140);
+      }
+      tip.classList.add('open');
+    }
+    function hide() {
+      clearTimeout(holdTimer);
+      held = null;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => tip.classList.remove('open'), 80);
+    }
+    for (const button of bar.querySelectorAll('button')) {
+      button.removeAttribute('title');
+      button.addEventListener('pointerenter', e => {
+        if (e.pointerType === 'mouse') show(button);
+      });
+      button.addEventListener('pointerleave', hide);
+      button.addEventListener('focus', () => {
+        if (button.matches(':focus-visible')) show(button);
+      });
+      button.addEventListener('blur', hide);
+    }
+    // A long touch is a request for the label, never a randomize or download.
+    bar.addEventListener('pointerdown', e => {
+      preview = null;
+      const button = e.target.closest('button');
+      if (!button || !e.isPrimary || e.pointerType === 'mouse') return;
+      held = e.pointerId;
+      holdTimer = setTimeout(() => { preview = button; show(button); }, 400);
+    });
+    bar.addEventListener('contextmenu', e => { if (held != null) e.preventDefault(); });
+    for (const type of ['pointerup','pointercancel']) {
+      window.addEventListener(type, e => { if (held === e.pointerId) hide(); }, true);
+    }
+    bar.addEventListener('click', e => {
+      if (e.detail && preview && preview.contains(e.target)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        preview = null;
+      }
+    }, true);
+    window.addEventListener('blur', hide);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  }
+  toolLabels(document.querySelector('.tools'));
+
+  // Touch browsers can drop :active during a swipe. Keep the readout up
+  // until release, but leave range movement and keyboard input native.
+  function trackControls() {
+    let grip, dragged;
+    document.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      dragged = null;
+      const input = e.target.closest('.sync input,.range input');
+      if (!input) return;
+      input.dataset.held = '';
+      grip = {input, id:e.pointerId, x:e.clientX, start:input.checked};
+      if (input.type === 'checkbox') input.setPointerCapture(e.pointerId);
+    });
+    document.addEventListener('pointermove', e => {
+      if (grip?.id !== e.pointerId || grip.input.type !== 'checkbox') return;
+      const dx = e.clientX - grip.x;
+      if (grip.value == null && Math.abs(dx) < 3) return;
+      grip.value = Math.min(1, Math.max(0, Number(grip.start) + dx / 17));
+      grip.input.style.setProperty('--drag', grip.value);
+    });
+    function end(e) {
+      if (!grip || (e.pointerId != null && grip.id !== e.pointerId)) return;
+      const {input, start, value} = grip;
+      delete input.dataset.held;
+      input.style.removeProperty('--drag');
+      grip = null;
+      // A swipe often has no click on touch screens. Commit here, then
+      // consume the extra native click if the browser does deliver one.
+      if (e.type === 'pointerup' && value != null) {
+        if ((value >= .5) !== start) input.click();
+        dragged = input;
+      }
+    }
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    document.addEventListener('lostpointercapture', end);
+    window.addEventListener('blur', end);
+    document.addEventListener('click', e => {
+      if (e.target === dragged && e.detail) e.preventDefault();
+      dragged = null;
+    }, true);
+  }
+  trackControls();
+
+  // The single die returns to the original Iconly face on landing.
+  for (const button of document.querySelectorAll('#shuffle,#suggest')) {
+    button.addEventListener('click', () => {
+      if (reduced.matches) return;
+      button.querySelector('.die')?.remove();
+      const die = document.createElement('span');
+      die.className = 'die';
+      die.setAttribute('aria-hidden','true');
+      for (let face = 0; face < 6; face++) die.append(document.createElement('i'));
+      button.append(die);
+      const toss = die.animate([
+        {translate:'0 0', scale:1, easing:'ease-out'},
+        {translate:'0 -8px', scale:1.09, offset:.39, easing:'ease-in'},
+        {translate:'0 0', scale:'1.14 .86', offset:.72, easing:'ease-out'},
+        {translate:'0 -2px', scale:1, offset:.86, easing:'ease-in'},
+        {translate:'0 0', scale:1}
+      ], 490);
+      die.animate({transform:['rotateX(0deg) rotateY(0deg)','rotateX(360deg) rotateY(-360deg)']},
+        {duration:380, easing:'cubic-bezier(.25,.6,.32,1)'});
+      toss.onfinish = () => die.remove();
+    });
+  }
+
+  for (const grid of document.querySelectorAll('.tiles')) {
+    grid.addEventListener('pointermove', e => {
+      if (reduced.matches || e.pointerType !== 'mouse') return;
+      const button = e.target.closest('.pick');
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width * 2 - 1;
+      const y = (e.clientY - rect.top) / rect.height * 2 - 1;
+      button.style.setProperty('--rim-x', (1+x)*50 + '%');
+      button.style.setProperty('--rim-y', (1+y)*50 + '%');
+      button.style.setProperty('--rim', Math.max(0, Math.max(Math.abs(x), Math.abs(y)) * 1.5 - .5));
+    }, {passive:true});
+
+    // Measure the grid after selection: part tiles may have been rebuilt.
+    // Move the wrappers so the glass press on the button remains independent.
+    grid.addEventListener('click', e => {
+      if (reduced.matches || !e.target.closest('.pick')) return;
+      const target = grid.querySelector('.pick[aria-pressed=true]')?.parentElement;
+      if (!target) return;
+      const cx = tile => tile.offsetLeft + tile.offsetWidth / 2;
+      const cy = tile => tile.offsetTop + tile.offsetHeight / 2;
+      for (const tile of grid.children) {
+        const x = (cx(tile)-cx(target))/target.offsetWidth;
+        const y = (cy(tile)-cy(target))/target.offsetHeight;
+        const distance = Math.hypot(x,y);
+        if (!distance || distance > 2.5) continue;
+        const push = 3 / (distance * distance);
+        tile.animate([
+          {translate:'0 0', easing:'ease-out'},
+          {translate:x*push+'px '+y*push+'px', offset:.26, easing:'cubic-bezier(.2,.9,.3,1.45)'},
+          {translate:'0 0'}
+        ], 360);
+      }
+    });
+  }
 })();
