@@ -87,9 +87,17 @@
     item.name=cleanName(name);
     return write(items,current);
   }
+  function remove(id){
+    const {items,current}=read();
+    const remaining=items.filter(item=>item.id!==id);
+    if(remaining.length===items.length)return false;
+    // Keep even an empty collection so a legacy single save stays deleted.
+    const next=current===id?(remaining[0]?.id??'frost'):current;
+    return write(remaining,next);
+  }
   function select(id){
     const {items}=read();
     return write(items,id);
   }
-  window.LumaLooks={defaults,encode,decode,cleanName,key,idFor,read,save,rename,select};
+  window.LumaLooks={defaults,encode,decode,cleanName,key,idFor,read,save,rename,remove,select};
 })();

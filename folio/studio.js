@@ -99,11 +99,14 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const compact=matchMedia('(max-width: 780px)');
   const past=[],future=[],updates=[];
-  const {items,current}=LumaLooks.read();
-  const initial=items.find(item=>item.id===current)||items[0];
+  function currentLook(){
+    const {items,current}=LumaLooks.read();
+    return items.find(item=>item.id===current)||items[0]||{id:'Frost',look:defaults};
+  }
+  const initial=currentLook();
   let editing=false,showDetails=!compact.matches,tab='Body';
   let drafts=new Map();
-  let model=design(initial?.id||'Frost',initial?.look||defaults);
+  let model=design(initial.id,initial.look);
   let state={...model.base};
 
   function closest(part,look){
@@ -650,6 +653,39 @@
       list.scrollTop+=box.top-frame.top+(box.height-frame.height)/2;
   }
   new ResizeObserver(revealLook).observe($('.presets'));
+  const deleteButton=$('#delete-look'),deletion=$('#delete-dialog');
+  $('#cancel-delete').onclick=()=>deletion.close();
+  function confirmDeletion(item){
+    const error=$('#delete-error');
+    error.textContent='';
+    $('#delete-title bdi').textContent=item.label;
+    deletion.style.setProperty('--coat',item.look.color);
+    const preview=deletion.querySelector('canvas');
+    preview.getContext('2d').clearRect(0,0,preview.width,preview.height);
+    pet.drawPreview(item.look,preview);
+    $('#confirm-delete').onclick=()=>{
+      if(!LumaLooks.remove(item.id)){
+        error.textContent='Couldn’t delete this preset. Please try again.';
+        return;
+      }
+      // Undo may restore edits to other looks, but never a deleted preset.
+      for(const history of [past,future]){
+        for(let i=history.length-1;i>=0;i--){
+          if(history[i].model.source===item.id)history.splice(i,1);
+          else history[i].drafts.delete(item.id);
+        }
+      }
+      portraits.delete(item.id);
+      drafts.delete(item.id);
+      const next=currentLook();
+      model=drafts.get(next.id)??design(next.id,next.look);
+      drafts.delete(next.id);
+      deletion.close();
+      render();
+      $('.presets [aria-pressed=true]').focus({preventScroll:true});
+    };
+    deletion.showModal();
+  }
   function gallery(){
     const root=$('.presets');
     const list=document.createElement('div');
@@ -682,8 +718,17 @@
       }));
     }
     const {items}=LumaLooks.read();
-    items.forEach((item,index)=>add(item.id,item.name||'Luma '+(items.length-index),
-      portrait(item),()=>choose(item.id,item.look)));
+    const saved=new Map();
+    items.forEach((item,index)=>{
+      const label=item.name||'Luma '+(items.length-index);
+      saved.set(item.id,{...item,label});
+      add(item.id,label,portrait(item),()=>choose(item.id,item.look));
+    });
+    updates.push(()=>{deleteButton.hidden=!saved.has(model.source)});
+    deleteButton.onclick=()=>{
+      const selected=saved.get(model.source);
+      if(selected)confirmDeletion(selected);
+    };
     const plus=document.createElement('i');
     plus.className='plus';
     add('custom','Create',plus,()=>{
