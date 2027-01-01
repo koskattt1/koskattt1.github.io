@@ -41,7 +41,8 @@
     Style:[['pattern','Pattern',['Solid','Dip dye','Stripes','Spots']],['accent','Second color'],
       ['blend','Pattern strength',0,100],['frequency','Repeat',40,190],['lamp','Orb color'],
       ['orb','Orb size',68,128],['power','Glow',0,180],['angle','Light angle',-180,180]],
-    Scene:[]
+    Scene:[],
+    Moves:[]
   };
   function icon(key){
     const ns='http://www.w3.org/2000/svg';
@@ -296,6 +297,65 @@
     label:'Rotate Luma',max:359,value:0,unit:5,major:45,loop:true,format:n=>n+'°',
     change:n=>{pet.rotation=n;pet.refresh()}
   });
+  // Scene-tinted motion cues sit on top of the transparent pose renders.
+  const moveArt={
+    dance:'<path d="M13 28V13l11-3v13" stroke-width="2"/><g fill="currentColor" stroke="none"><ellipse cx="10" cy="28" rx="4" ry="3.3"/><ellipse cx="21" cy="24" rx="4" ry="3.3"/></g><path d="M94 34V21q1 4 5 5"/><ellipse fill="currentColor" cx="92" cy="34" rx="2.5" ry="2"/>',
+    jump:'<path d="M15 76V58m-6 9v-7m88 13V55m6 10v-8"/><ellipse cx="56" cy="101" rx="21" ry="2.4" stroke="none" fill="currentColor" opacity=".23"/>',
+    spin:'<path d="M16 53C-4 64 10 78 53 77s66-16 43-26M94 58l2-7 7-1"/>',
+    toss:'<path stroke-dasharray="1 5" d="M89 59q11-6 8-14"/><path d="m82 18-1-6m7 7 4-6m0 11 6-2"/>',
+    roll:'<path d="M15 48q-11 10-3 27m86 0q9-11 1-23m-7 16 6 7 7-7"/>',
+    float:'<path d="M13 19q0 7-7 8 7 0 7 7 1-7 7-7-6-1-7-8ZM98 40q0 6-6 7 6 0 6 7 1-7 6-7-5-1-6-7ZM87 15v8m-4-4h8"/>'
+  };
+  function movesPanel(root){
+    root.innerHTML=`<div class="move-bar">
+      <span>Animations</span>
+      <label class="sync">Loop<input type="checkbox" role="switch"></label>
+    </div>
+    <div class="moves" role="group" aria-label="Animations"></div>`;
+    const loop=root.querySelector('input'),grid=root.querySelector('.moves');
+    loop.checked=!!pet.loopMoves;
+    loop.onchange=()=>{pet.loopMoves=loop.checked};
+    for(const [kind,art] of Object.entries(moveArt)){
+      const b=button(grid,'',()=>pet.playMove(pet.currentMove===kind?null:kind));
+      b.dataset.move=kind;
+      const pose=document.createElement('span');
+      pose.className='move-art';
+      pose.innerHTML='<svg viewBox="0 0 112 112" aria-hidden="true">'+art+'</svg>';
+      pose.prepend(thumbnail('move',kind));
+      const label=document.createElement('span');
+      label.className='move-name';
+      label.textContent=kind[0].toUpperCase()+kind.slice(1);
+      b.append(pose,label,document.createElement('i'));
+    }
+    let progress;
+    function sync(){
+      progress?.cancel();
+      for(const b of grid.children){
+        const active=b.dataset.move===pet.currentMove;
+        pressed(b,active);
+        b.title=(active?'Stop ':'Play ')+b.textContent;
+      }
+    }
+    function play(e){
+      if(reduced.matches)return;
+      progress?.cancel();
+      const bar=grid.querySelector('[aria-pressed=true] i');
+      progress=bar.animate([{scale:'0 1'},{scale:'1 1'}],{duration:e.detail,fill:'forwards'});
+    }
+    function escape(e){
+      if(e.key==='Escape')pet.playMove(null);
+    }
+    pet.addEventListener('movechange',sync);
+    pet.addEventListener('movestart',play);
+    document.addEventListener('keydown',escape);
+    sync();
+    cleanups.push(()=>{
+      pet.removeEventListener('movechange',sync);
+      pet.removeEventListener('movestart',play);
+      document.removeEventListener('keydown',escape);
+      pet.playMove(null);
+    });
+  }
   // Hue runs clockwise from red. Distance from the centre sets saturation.
   function fromHex(hex){
     const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
@@ -445,6 +505,7 @@
     root.hidden=tab==='Looks';
     if(tab==='Looks')return;
     if(tab==='Scene')return scenePanel(root);
+    if(tab==='Moves')return movesPanel(root);
     const items=panels[tab].filter(available);
     const active=items.find(([k])=>k===selected[tab])||items[0];
     const strip=document.createElement('div');
@@ -554,6 +615,7 @@
     saveName();
   };
   $('#save').onclick=()=>{
+    pet.playMove(null);
     savedLook=LumaLooks.save(state);
     nickname.value=savedLook?.name || '';
     $('#saved-status').textContent=savedLook?'Saved to your collection':'Couldn’t save on this device. You can still share Luma.';
@@ -565,6 +627,7 @@
   $('#close-ready').onclick=()=>ready.close();
   $('#share-saved').onclick=()=>LumaShare.open(pet,true,nickname.value);
   $('#send-luma').onclick=()=>{
+    pet.playMove(null);
     const id=LumaLooks.idFor(state);
     const match=LumaLooks.read().items.find(item=>item.id===id);
     LumaShare.open(pet,true,match?.name);

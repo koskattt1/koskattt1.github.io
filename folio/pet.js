@@ -120,12 +120,12 @@ function groom(density,full){
   return data.subarray(0,o);
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=1,jump=0,bounce=0,tuck=0,light=1,orb,faceless=false}={}){
+function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,blink=1,jump=0,bounce=0,tuck=0,light=1,orb,faceless=false}={}){
   const u=new Float32Array(72), shade=coats[coat];
   const night=!style && scene?.tone==='dark';
   const fill=night?[.29,.315,.42]:(scene?.fill??[1,1,1]);
   u.set([...fill,yaw],64);
-  u.set([span,size,time,light],0);
+  u.set([span,size,0,light],0);
   u.set([hx*.425,.093+hy*.145,-.073*hx+.055*hx*hy,jump],4);
   u.set([x*.336,.324-y*.21,blink,bounce],8);
   u.set([...shade[0],shade[2]],12);
@@ -162,13 +162,19 @@ function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,time=0,blink=
     u[62]=.09*light; // Diffuse bounce through the pile and onto the skin.
   }
   if(orb){
+    // Ease the camera back for high jumps and side views, anchored at the feet.
+    u[7]-=.38*u[0]*orb.room;
+    u[0]*=1+orb.room;
+    u[2]=orb.kick;
+    u[4]+=orb.twist;
+    u[6]+=orb.lean;
     // Give the orb room to clear the eyes on short or narrow silhouettes.
     const extraRadius=u[23]-ballR;
-    const reach=max(0,extraRadius+(1-u[28])*.46)+.26*abs(sin(yaw));
+    const reach=max(0,extraRadius+(1-u[28])*.46)+.26*min(.35,abs(sin(yaw)));
     const clearance=max(0,extraRadius+(1-u[29])*.33-(style?.eyeY??0)*.002);
     u[20]+=orb.x*(1+reach);
     u[21]+=orb.y-orb.close*min(.125,clearance);
-    u[22]+=orb.z;
+    u[22]+=orb.z*abs(cos(yaw));
     u[63]=u[20]/u[23];
     u.set([orb.leftOpen,orb.leftLift,orb.rightOpen,orb.rightLift],68);
   }
@@ -213,8 +219,12 @@ mat3 pawTurn(float side){
          mat3(1.,0.,0., 0.,c.y,s.y, 0.,-s.y,c.y);
 }
 vec3 sculpt(vec3 v,float id) {
-  // Pull the feet up and slightly forward during the leap to the footer.
-  if(id>2.5) v+=vec3(-sign(v.x)*.052,.105,.07)*u[15].y;
+  if(id>2.5){
+    float side=sign(v.x);
+    v+=vec3(-side*.052,.105,.07)*u[15].y;
+    // The foot opposite the weight-bearing side swings up and forward.
+    v+=vec3(side*.105,.19,.145)*max(0.,side*u[0].z);
+  }
   if(u[9].w<.5)return v;
   if(id<.5){
     float y=(v.y-.057)/.883;
@@ -709,23 +719,85 @@ const coatCycle=['frost','coral','lilac','ink'];
 const liftOff=93, flight=397, apex=liftOff+flight/2;
 const idleDelay=15000;
 const games=['toss','roll','float'];
+// Only the three orb games above run on their own. Studio previews are opt-in.
+const moves={dance:5.4, jump:1.65, spin:1.9, toss:2.6, roll:2.6, float:2.6};
 function smooth(t){
   const v=min(1,max(0,t));
   return v*v*(3-2*v);
 }
 // Times are in seconds. A stopped gesture settles from its last pose while
 // the gaze is already free to follow the pointer or the project carousel.
-function playOrb(game,now){
-  const t=((game.stop??now)-game.start)/1000;
+function sampleMove(game,now){
+  const t=max(0,((game.stop??now)-game.start)/1000);
+  const duration=moves[game.kind];
   const release=game.stop==null?0:now-game.stop;
   const weight=1-smooth(release/220);
-  if(t>=2.6 || !weight)return null;
+  if(t>=duration || !weight)return null;
   const at=(a,b)=>smooth((t-a)/(b-a));
   const hold=(a,b,c,d)=>at(a,b)-at(c,d);
+  const hop=(a,b)=>max(0,1-((2*t-a-b)/(b-a))**2);
   const side=game.side;
   let x=0,y=0,z=0,open=0,lift=0,tilt=0,spread=0,light=0,bounce=0,blink=0;
-  let gazeY=.78,close=0;
-  if(game.kind==='toss'){
+  let gazeX,gazeY=.78,close=0,lean=0,twist=0,kick=0,jump=0,tuck=0,turn=0;
+  if(game.kind==='dance'){
+    // Twelve beats at 144 BPM. Step on the beat, lead with the eyes and
+    // let the orb trail the shoulders. Double the footwork in the middle.
+    const beat=t*2.4, pi=Math.PI;
+    const groove=hold(0,.32,3.21,3.62);
+    const quick=hold(1.52,1.76,3.12,3.36);
+    const phase=pi*(beat+max(0,beat-4)-.12);
+    const sway=side*sin(phase)*groove;
+    const swing=side*sin(phase-.62)*groove;
+    const pop=sin(phase)**2*groove;
+    const wind=hold(3.28,3.58,3.58,3.78);
+    const fly=hop(3.69,4.23);
+    const land=hold(4.17,4.31,4.31,4.52);
+    const pose=hold(4.28,4.55,4.96,5.34);
+    lean=(.26-.09*quick)*sway+side*(.14*wind-.18*fly+.26*pose);
+    twist=-.32*swing+side*(.4*fly-.24*pose);
+    kick=(.95-.26*quick)*sway+side*pose;
+    bounce=(.088*pop-.062*groove)*(1-.3*quick)-.10*wind+.032*fly-.086*land;
+    jump=.208*fly;
+    tuck=fly;
+    x=.24*swing-.25*side*pose;
+    y=.075*pop+.14*fly+.09*pose;
+    z=.06*groove+.08*fly;
+    open=.11*groove+.26*fly+.24*pose;
+    spread=.085*swing+.24*side*pose;
+    tilt=-.24*sway+side*.45*pose;
+    lift=.035*pop+.22*fly+.24*pose;
+    close=pop+fly+pose;
+    gazeX=side*(.5*sin(phase+.56)*groove+.52*pose);
+    gazeY=.17*groove-.46*fly-.26*pose;
+    light=.24*pop+.52*fly+.28*pose;
+    blink=hold(1.67,1.76,1.93,2.04)+hold(4.19,4.27,4.31,4.43);
+  }else if(game.kind==='jump'){
+    const first=hop(.22,.62),second=hop(.77,1.33);
+    const crouch=hold(0,.15,.15,.25)+hold(.58,.7,.7,.8)+hold(1.3,1.4,1.4,1.63);
+    jump=.12*first+.235*second;
+    tuck=.5*first+second;
+    bounce=.03*tuck-.084*crouch;
+    lean=side*(.1*first-.14*second);
+    y=.14*tuck;close=tuck;
+    open=.28*tuck;lift=.18*tuck;
+    gazeY=.29*crouch-.56*tuck;
+    light=.44*tuck;
+    blink=hold(.57,.66,.68,.78)+hold(1.29,1.4,1.42,1.54);
+  }else if(game.kind==='spin'){
+    const wind=hold(0,.32,.32,.66);
+    const whirl=at(.39,1.43);
+    const settle=hold(1.22,1.48,1.48,1.86);
+    turn=side*(Math.PI*2*whirl-.45*wind+.28*settle);
+    tuck=hop(.4,1.42);
+    jump=.145*tuck;
+    bounce=-.07*(wind+settle)+.02*tuck;
+    lean=side*(.14*wind-.12*settle);
+    open=-.035*tuck;
+    lift=.12*tuck;
+    gazeX=side*(.55*wind-.47*settle);
+    gazeY=-.24*tuck;
+    light=.48*tuck;
+  }else if(game.kind==='toss'){
     // Gather to one palm, dip, release on a parabola, then absorb the catch.
     const carry=hold(.24,.86,1.63,2.28);
     const dip=hold(.48,.75,.75,.89);
@@ -773,12 +845,18 @@ function playOrb(game,now){
     blink=hold(1.03,1.16,1.36,1.56);
     bounce=.017*hover-.028*settle;
   }
+  // When interrupted, unwind only the shortest distance back to the camera.
+  if(release)turn=Math.atan2(sin(turn),cos(turn));
+  const room=game.manual ? (games.includes(game.kind)?0:.045)+.10*abs(sin(game.yaw))**3 : 0;
   return {
+    room:room*hold(0,.32,duration-.29,duration)*weight,
+    turn:turn*weight,lean:lean*weight,twist:twist*weight,kick:kick*weight,
+    jump:jump*weight,tuck:tuck*weight,
     x:x*(1-smooth((release-60)/160)),y:y*weight,z:z*weight,close:close*weight,
     leftOpen:(open-spread)*weight,rightOpen:(open+spread)*weight,
     leftLift:(lift-tilt)*weight,rightLift:(lift+tilt)*weight,
     light:light*weight,bounce:bounce*weight,blink:blink*weight,
-    gaze:game.stop==null?hold(0,.22,2.27,2.6):0, gazeX:.52*x,gazeY
+    gaze:game.stop==null?hold(0,.22,duration-.33,duration):0,gazeX:gazeX??.52*x,gazeY
   };
 }
 class LumaPet extends HTMLElement {
@@ -857,7 +935,7 @@ class LumaPet extends HTMLElement {
     function activity(){
       const now=clock();
       nextPlay=now+idleDelay;
-      if(game)game.stop??=now;
+      if(game&&!game.manual)game.stop??=now;
     }
     // A glance temporarily replaces the target, never the last pointer position.
     function restEyes(){
@@ -881,6 +959,32 @@ class LumaPet extends HTMLElement {
       clearTimeout(nap);
       frame=requestAnimationFrame(step);
     };
+    // A requested move survives pointer tracking. Finish the previous pose's
+    // release before starting the latest request, even on a rapid series of taps.
+    function selectMove(kind){
+      host.currentMove=kind;
+      host.dispatchEvent(new Event('movechange'));
+    }
+    if(studio)this.playMove=kind=>{
+      if(kind && (!Object.hasOwn(moves,kind)||host.dataset.renderer!=='webgl2'))return;
+      if(!kind&&!host.currentMove)return;
+      const now=clock();
+      if(game)game.stop??=now;
+      nextPlay=now+idleDelay;
+      selectMove(kind||null);
+      wake();
+    };
+    function beginMove(kind,now,manual){
+      const yaw=(host.rotation||0)*Math.PI/180;
+      const turn=sin(yaw);
+      const side=abs(turn)>.04?-Math.sign(turn):(Math.random()<.5?-1:1);
+      game={kind,start:now,side,manual,yaw};
+      restEyes();
+      const duration=moves[kind]*1000;
+      nextBlink=now+duration+150;
+      nextPlay=now+22000+Math.random()*10000;
+      if(manual)host.dispatchEvent(new CustomEvent('movestart',{detail:duration}));
+    }
     function init(fallback=false){
       if(engine)engine.destroy();
       let canvas=host.surface;
@@ -914,7 +1018,7 @@ class LumaPet extends HTMLElement {
       p.coat=host.coat;
       p.style=host.appearance;
       p.scene=host.scene;
-      p.yaw=(host.rotation||0)*Math.PI/180;
+      p.yaw=(host.rotation||0)*Math.PI/180+(p.orb?.turn??0);
 
       const uniforms=engine.render(p);
       const viewSpan=uniforms?.[0]??span;
@@ -924,7 +1028,7 @@ class LumaPet extends HTMLElement {
       host.shade.style.opacity=String((1-p.jump*2.9)*min(1,p.scene.fill[1]+.2));
       // Keep the contact shadow at the feet as the camera fits longer coats.
       const scale=span/viewSpan;
-      const floor=38*(scale-1)+(gpu?p.hy*.39+((p.style?.paws??100)-100)*.075*scale:0);
+      const floor=38*(scale-1/(1+(p.orb?.room??0)))+(gpu?p.hy*.39+((p.style?.paws??100)-100)*.075*scale:0);
       const feet=gpu?p.hx*1.3+sin(p.yaw)*41/viewSpan:0;
       host.shade.style.transform='translate('+feet+'%,'+floor+'%) scale('+scale*(1+p.jump*.7)+') scaleX('+(.62+.38*abs(cos(p.yaw)))+')';
       host.glow.classList.toggle('lit',!!p.style);
@@ -953,21 +1057,24 @@ class LumaPet extends HTMLElement {
       const dt=min(.05,max(.001,(now-prev)/1000));
       prev=now;
       const gentle=low.matches;
-      if(!gentle && now>=nextPlay){
+      if(!game && !host.currentMove && !gentle && now>=nextPlay){
         nextPlay=now+idleDelay;
         // Keep throws in frame when Studio turns Luma away from the camera.
         if(!held && !host.leap && glance===null && cos(p.yaw)>.94 &&
           host.dataset.renderer==='webgl2' && !document.querySelector('dialog[open]')){
-          const turn=sin(p.yaw);
-          const side=abs(turn)>.04?-Math.sign(turn):(Math.random()<.5?-1:1);
-          game={kind:games[gameIndex++%games.length],start:now,side};
-          restEyes();
-          nextBlink=now+2750;
-          nextPlay=now+22000+Math.random()*10000;
+          beginMove(games[gameIndex++%games.length],now,false);
         }
       }
-      const orb=p.orb=!gentle && game ? playOrb(game,now) : null;
-      if(!orb)game=null;
+      let orb=game && (!gentle||game.manual) ? sampleMove(game,now) : null;
+      if(game&&!orb){
+        if(game.manual && game.stop==null && !host.loopMoves)selectMove(null);
+        game=null;
+      }
+      if(!game && host.currentMove){
+        beginMove(host.currentMove,now,true);
+        orb=sampleMove(game,now);
+      }
+      p.orb=orb;
       if(!orb&&!gentle&&now>=nextLook){
         if(idleTarget||glance!==null||now-springStart<700)restEyes();
         else lookAround(now,Math.random()<.42);
@@ -1009,7 +1116,8 @@ class LumaPet extends HTMLElement {
       }else if(gentle&&t<250)p.light=1.2;
       if(orb){
         p.bounce+=orb.bounce;
-        p.jump+=.51*orb.bounce;
+        p.jump+=.51*orb.bounce+orb.jump;
+        p.tuck=orb.tuck;
         p.light+=orb.light;
         p.blink*=1-.94*orb.blink;
       }
@@ -1071,6 +1179,7 @@ class LumaPet extends HTMLElement {
       if(!choices[next].gift)window.LumaLooks.select(choices[next].id);
     }
     function startJump(now,steps){
+      host.playMove?.(null);
       activity();
       queuedSteps=0;
       pendingSteps=studio?0:steps;
@@ -1135,9 +1244,10 @@ class LumaPet extends HTMLElement {
     on(window,'resize',resize);
     on(host,'click',activate);
     on(host,'keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))activate();});
-    on(low,'change',()=>{activity();resumeTracking();});
+    on(low,'change',()=>{host.playMove?.(null);activity();resumeTracking();});
     function vis(){
       clearTimeout(nap);cancelAnimationFrame(frame);frame=0;
+      if(host.currentMove)selectMove(null);
       game=p.orb=null;
       nextPlay=clock()+idleDelay;
       if(visible()){prev=clock();restEyes();wake();}
@@ -1154,7 +1264,7 @@ class LumaPet extends HTMLElement {
       for(const fn of cleaners)fn();
       cancelAnimationFrame(frame);clearTimeout(nap);clearTimeout(release);
       if(engine)engine.destroy();
-      this.refresh=this.snapshot=this.repaint=this.boop=this.detach=null;
+      this.playMove=this.refresh=this.snapshot=this.repaint=this.boop=this.detach=null;
     };
     resize();
   }
