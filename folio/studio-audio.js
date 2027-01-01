@@ -1,0 +1,122 @@
+// Web Audio cues adapted from Bencho's Plop, Drip, Notch, Cork, Gulp, Boing and Glass.
+// Each layer describes a short sound in Hz, milliseconds and linear gain.
+(() => {
+  const toggle = document.querySelector('#studio-sound');
+  if (!window.AudioContext) return;
+
+  const cues = {
+    pick: [
+      {hz:480, to:300, glide:18, ms:23, gain:.064, atk:1},
+      {hz:600, to:900, glide:40, ms:61, gain:.015, atk:12},
+      {hz:960, to:600, ms:18, gain:.016, atk:1}
+    ],
+    tab: [
+      {hz:700, to:1050, glide:12, ms:29, gain:.028, atk:1},
+      {hz:3000, ms:4, gain:.042, noise:true, q:.9, atk:1}
+    ],
+    tick: [{hz:230, ms:49, gain:.048, atk:6}],
+    on: [
+      {hz:900, ms:9, gain:.055, noise:true, q:.9, atk:1},
+      {hz:330, to:660, glide:60, ms:82, gain:.021, atk:3},
+      {hz:990, to:1485, glide:20, ms:75, gain:.0046, atk:30, linear:true}
+    ],
+    off: [
+      {hz:700, to:220, glide:70, ms:95, gain:.032, atk:4},
+      {hz:1200, ms:4, gain:.042, noise:true, q:.9, atk:1}
+    ],
+    bounce: [
+      {hz:260, to:430, glide:40, ms:70, gain:.045, atk:3},
+      {hz:430, to:350, ms:60, gain:.02, at:42, atk:3}
+    ],
+    saved: [
+      {hz:1500, ms:5, gain:.024, noise:true, q:-3, atk:1},
+      {hz:392, ms:500, gain:.032, atk:3},
+      {hz:393.2, ms:465, gain:.015, atk:3},
+      {hz:1081.92, ms:235, gain:.0095, atk:3},
+      {hz:2116.8, ms:143, gain:.0032, atk:3}
+    ]
+  };
+
+  const key = 'ck.luma.sound';
+  let enabled = true, context, noise, lastTick = -Infinity;
+  try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
+  function sync() {
+    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.title = enabled ? 'Mute sounds' : 'Turn on sounds';
+  }
+  function release() {
+    context?.close().catch(() => {});
+    context = noise = null;
+  }
+  function audioContext() {
+    return context ??= new AudioContext({latencyHint:'interactive'});
+  }
+  // Warm up the device on the first press. Only a committed action makes a sound.
+  document.addEventListener('pointerdown', e => {
+    if (context || !enabled || !e.isPrimary || e.button !== 0 || toggle.contains(e.target)) return;
+    if (!e.target.closest('button, luma-pet, input[type=range], .sync')) return;
+    try { audioContext(); } catch {}
+  }, {passive:true});
+  function layer(ctx, n, start) {
+    const t = start + (n.at || 0) / 1000;
+    const end = t + n.ms / 1000;
+    const gain = ctx.createGain();
+    let source;
+    if (n.noise) {
+      if (!noise) {
+        noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .02), ctx.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      }
+      source = ctx.createBufferSource();
+      source.buffer = noise;
+      const filter = ctx.createBiquadFilter();
+      filter.frequency.value = n.hz;
+      filter.Q.value = n.q;
+      source.connect(filter).connect(gain);
+    } else {
+      source = ctx.createOscillator();
+      source.frequency.setValueAtTime(n.hz, t);
+      if (n.to) source.frequency.exponentialRampToValueAtTime(n.to, t + (n.glide || n.ms) / 1000);
+      source.connect(gain);
+    }
+    const peak = n.gain * .65;
+    gain.gain.setValueAtTime(.0001, t);
+    if (n.linear) gain.gain.linearRampToValueAtTime(peak, t + n.atk / 1000);
+    else gain.gain.exponentialRampToValueAtTime(peak, t + n.atk / 1000);
+    gain.gain.exponentialRampToValueAtTime(.0001, end);
+    gain.connect(ctx.destination);
+    source.start(t);
+    source.stop(end + .005);
+  }
+  async function play(name) {
+    if (!enabled || document.hidden) return;
+    const now = performance.now();
+    if (name === 'tick') {
+      if (now - lastTick < 90) return;
+      lastTick = now;
+    }
+    try {
+      const ctx = audioContext();
+      if (ctx.state !== 'running') await ctx.resume();
+      // Ignore a late unlock after the user muted audio or left the page.
+      if (ctx !== context || document.hidden || performance.now() - now > 300) return;
+      const start = ctx.currentTime + .005;
+      for (const note of cues[name]) layer(ctx, note, start);
+    } catch {
+      // The editor must still work if the audio device is unavailable.
+      release();
+    }
+  }
+  toggle.onclick = () => {
+    enabled = !enabled;
+    sync();
+    try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch {}
+    if (enabled) play('on');
+    else release();
+  };
+  sync();
+  toggle.hidden = false;
+  window.addEventListener('pagehide', release);
+  window.studioSound = play;
+})();

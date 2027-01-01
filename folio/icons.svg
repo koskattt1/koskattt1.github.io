@@ -1,4 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Iconly Light / Regular, 448 -->
+  <symbol id="sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(2.5 5)">
+      <path d="M0.002,7 C-0.001,8.23 -0.056,9.907 0.705,10.534 C1.415,11.119 1.914,10.968 3.209,11.063 C4.506,11.159 7.242,14.97 9.351,13.765 C10.439,12.909 10.52,11.115 10.52,7 C10.52,2.885 10.439,1.091 9.351,0.236 C7.242,-0.971 4.506,2.841 3.209,2.937 C1.914,3.032 1.415,2.882 0.705,3.466 C-0.056,4.093 -0.001,5.77 0.002,7 Z" />
+      <path d="M17.084,0.904 C19.634,4.575 19.643,9.417 17.084,13.096" />
+      <path d="M14.581,3.314 C15.893,5.605 15.893,8.403 14.581,10.686" />
+    </g>
+  </symbol>
+  <!-- Iconly Light / Regular, 447 -->
+  <symbol id="sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(4 4)">
+      <path d="M10.533,5.467 L3.714,12.287 C3.537,12.184 3.369,12.119 3.219,12.11 C1.923,12.016 1.419,12.166 0.71,11.559 C-0.055,10.906 0.001,9.162 0.001,7.883 C0.001,6.605 -0.055,4.861 0.71,4.208 C1.419,3.601 1.923,3.76 3.219,3.657 C4.516,3.555 7.259,-0.401 9.376,0.849 C10.235,1.549 10.468,2.855 10.533,5.467 Z" />
+      <path d="M10.533,9.917 C10.496,12.791 10.272,14.19 9.376,14.918 C8.397,15.496 7.287,14.964 6.242,14.209" />
+    </g>
+  </symbol>
   <!-- Iconly Bold / Regular, 113 -->
   <symbol id="mail" viewBox="0 0 24 24" fill="currentColor" stroke="none">
     <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">

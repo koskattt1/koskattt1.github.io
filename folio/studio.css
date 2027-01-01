@@ -100,12 +100,14 @@ body{position:relative;overflow-x:clip}
   linear-gradient(var(--sky-edge,#a9bfdf) calc(var(--feet,45%) - 10vh),var(--floor,#c0d5ec) var(--feet,45%))}
 .sky canvas{opacity:0}
 header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px var(--pad) 0}
-header a,#save,.tools,#send-luma,.panel,#adjust{
+header a,#studio-sound,#save,.tools,#send-luma,.panel,#adjust{
   background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff4,0 6px 24px #2034580e;
   -webkit-backdrop-filter:blur(16px) saturate(125%);backdrop-filter:blur(16px) saturate(125%);
 }
 header a,#save,#send-luma{min-height:42px;padding:0 17px;font-weight:500}
-header a{justify-self:start}
+.studio-controls{display:flex;align-items:center;gap:8px}
+#studio-sound{width:42px;height:42px}
+#studio-sound[aria-pressed=true] svg:last-child,#studio-sound[aria-pressed=false] svg:first-child{display:none}
 #save{justify-self:end;background:var(--ink);color:white;border:0;padding-inline:18px}
 main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(--pad) max(var(--pad),env(safe-area-inset-bottom))}
 
@@ -336,7 +338,7 @@ body[data-tone] dialog{
 
 @media (hover:hover){
   .moves button:hover{color:var(--accent)}
-  .tools button:enabled:hover,.restore:enabled:hover,#tabs button:hover,
+  #studio-sound:hover,.tools button:enabled:hover,.restore:enabled:hover,#tabs button:hover,
   .edit-look:hover,#looks:hover,#create-look:hover,#adjust:hover,.pick[aria-pressed=false]:hover{
     background:var(--selected);color:var(--ink)
   }
@@ -365,6 +367,7 @@ body[data-tone] dialog{
   h1{font-size:16px}
   #save{padding-inline:13px}
   header a,#send-luma{width:38px;gap:0;padding:0}
+  #studio-sound{width:38px;height:38px}
   header a span,#send-luma span{display:none}
   .stage{--side:min(51vw,250px);--stage-top:120px;min-height:268px;padding:var(--stage-top) 0 48px}
   .stage luma-pet{width:min(90vw,var(--height) - var(--stage-top) - 28px)}

@@ -1,6 +1,7 @@
 (() => {
   const $ = selector => document.querySelector(selector);
   const pet = $('luma-pet');
+  const sound = window.studioSound || (()=>{});
   function checkRenderer(){
     if(pet.dataset.renderer!=='poster')return;
     for(const selector of ['.panel','.stage-footer','#send-luma','.turn','.motion-menu','#details','#adjust','#save'])$(selector).hidden=true;
@@ -187,6 +188,7 @@
   }
   function travel(from,to){
     if(!from.length)return;
+    sound('tick');
     to.push(snapshot());
     ({model,drafts}=from.pop());
     render();
@@ -352,6 +354,12 @@
   });
   turn.append(restoreRotation);
 
+  // The ruler's capture listener already filters out clicks following a drag.
+  pet.addEventListener('click',()=>sound('bounce'));
+  pet.addEventListener('keydown',e=>{
+    if(!e.repeat&&(e.key==='Enter'||e.key===' '))sound('bounce');
+  });
+
   // Scene-tinted motion cues sit on top of the transparent pose renders.
   const moveArt={
     dance:'<path d="M13 28V13l11-3v13" stroke-width="2"/><g fill="currentColor" stroke="none"><ellipse cx="10" cy="28" rx="4" ry="3.3"/><ellipse cx="21" cy="24" rx="4" ry="3.3"/></g><path d="M94 34V21q1 4 5 5"/><ellipse fill="currentColor" cx="92" cy="34" rx="2.5" ry="2"/>',
@@ -365,9 +373,13 @@
   function movesPanel(root){
     const loop=root.querySelector('input'),grid=root.querySelector('.moves');
     loop.checked=!!pet.loopMoves;
-    loop.onchange=()=>{pet.loopMoves=loop.checked};
+    loop.onchange=()=>{pet.loopMoves=loop.checked;sound(loop.checked?'on':'off')};
     for(const [kind,art] of Object.entries(moveArt)){
-      const b=button(grid,'',()=>pet.playMove(pet.currentMove===kind?null:kind));
+      const b=button(grid,'',()=>{
+        const stop=pet.currentMove===kind;
+        sound(stop?'off':kind==='jump'?'bounce':'on');
+        pet.playMove(stop?null:kind);
+      });
       b.dataset.move=kind;
       const pose=document.createElement('span');
       pose.className='move-art';
@@ -458,7 +470,7 @@
 
 
   function resetButton(parent,title,reset){
-    const b=button(parent,'',reset);
+    const b=button(parent,'',()=>{sound('tick');reset()});
     b.className='restore';
     b.title='Reset '+title;
     b.setAttribute('aria-label',b.title);
@@ -488,7 +500,8 @@
       write(input.valueAsNumber,!changing);
       changing=true;
     };
-    input.onchange=input.onblur=input.onpointercancel=()=>{changing=false};
+    input.onchange=()=>{if(changing)sound('tick');changing=false};
+    input.onblur=input.onpointercancel=()=>{changing=false};
     updates.push(()=>{
       const value=read(),text=format(value);
       if(input.valueAsNumber!==value)input.value=value;
@@ -509,6 +522,7 @@
     toggle.firstChild.textContent=label;
     toggle.onclick=()=>{
       channels.hidden=!channels.hidden;
+      sound('tick');
       toggle.setAttribute('aria-expanded',String(!channels.hidden));
       updateOverflow();
     };
@@ -584,7 +598,10 @@
       sync.className='sync';
       sync.innerHTML='Sync with local time<input type="checkbox" role="switch">';
       const box=sync.lastChild;
-      box.onchange=()=>edit({syncTime:box.checked,sceneTime:pet.scene.minutes});
+      box.onchange=()=>{
+        sound(box.checked?'on':'off');
+        edit({syncTime:box.checked,sceneTime:pet.scene.minutes});
+      };
       panel.append(sync);
       updates.push(()=>{box.checked=state.syncTime});
     }
@@ -594,7 +611,10 @@
   function tile(root,label,art,action){
     const wrap=document.createElement('div');
     wrap.className='tile';
-    const b=button(wrap,'',action);
+    const b=button(wrap,'',()=>{
+      if(b.getAttribute('aria-pressed')!=='true')sound('pick');
+      action();
+    });
     const text=document.createElement('span');
     text.textContent=label;
     b.className='pick';
@@ -687,6 +707,7 @@
         error.textContent='Couldn’t delete this preset. Please try again.';
         return;
       }
+      sound('off');
       // Undo may restore edits to other looks, but never a deleted preset.
       for(const history of [past,future]){
         for(let i=history.length-1;i>=0;i--){
@@ -784,19 +805,22 @@
     if(!editing)revealLook();
   }
   function enterEditor(){
+    sound('on');
     editing=true;
     render();
     $('#tabs [aria-pressed=true]').focus({preventScroll:true});
   }
   $('#looks').onclick=()=>{
+    sound('off');
     editing=false;
     render();
     selectedLook().focus({preventScroll:true});
   };
-  $('#adjust').onclick=()=>{showDetails=!showDetails;layout()};
+  $('#adjust').onclick=()=>{showDetails=!showDetails;sound('tick');layout()};
   compact.addEventListener('change',()=>{showDetails=!compact.matches;layout()});
   for(const part of Object.keys(parts))button($('#tabs'),part,()=>{
     if(tab===part)return;
+    sound('tab');
     tab=part;
     render();
   });
@@ -806,6 +830,7 @@
   $('#redo').onclick=()=>travel(future,past);
 
   $('#shuffle').onclick=()=>{
+    sound('bounce');
     const pick=a=>a[Math.floor(Math.random()*a.length)];
     const next={...defaults,sceneTime:state.sceneTime,syncTime:state.syncTime};
     for(const [k,,min,max] of Object.values(parts).filter(part=>part!==parts.Scene).flatMap(part=>part.fields)){
@@ -829,6 +854,7 @@
   }
   nickname.oninput=saveName;
   $('#suggest').onclick=()=>{
+    sound('pick');
     const names=['Mochi','Taro','Bubbles','Peach','Miso','Pip','Clover','Marshmallow','Nimbus','Kiwi','Tofu','Maple'];
     const choices=names.filter(n=>n!==nickname.value);
     nickname.value=choices[Math.floor(Math.random()*choices.length)];
@@ -837,6 +863,7 @@
   $('#save').onclick=()=>{
     pet.playMove(null);
     savedLook=LumaLooks.save(state);
+    if(savedLook)sound('saved');
     nickname.value=savedLook?.name || '';
     $('#saved-status').textContent=savedLook?'Saved to your collection':'Couldn’t save on this device. You can still share Luma.';
     ready.classList.toggle('unsaved',!savedLook);
@@ -851,14 +878,16 @@
     render();
   };
   $('#close-ready').onclick=()=>ready.close();
-  $('#share-saved').onclick=()=>LumaShare.open(pet,true,nickname.value);
+  $('#share-saved').onclick=()=>{sound('tab');LumaShare.open(pet,true,nickname.value)};
   $('#send-luma').onclick=()=>{
+    sound('tab');
     pet.playMove(null);
     const id=LumaLooks.idFor(state);
     const match=LumaLooks.read().items.find(item=>item.id===id);
     LumaShare.open(pet,true,match?.name);
   };
   $('#download').onclick=()=>{
+    sound('tick');
     const a=document.createElement('a');
     a.download='luma.png';a.href=pet.snapshot();a.click();
   };
