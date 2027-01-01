@@ -3,7 +3,7 @@
   const pet = $('luma-pet');
   function checkRenderer(){
     if(pet.dataset.renderer!=='poster')return;
-    for(const selector of ['.panel','.turn','#send-luma','.tools','.presets','#save'])$(selector).hidden=true;
+    for(const selector of ['.panel','.stage-footer','#send-luma','.tools','.motion-menu','#details','#adjust','#save'])$(selector).hidden=true;
     $('#message').textContent='Luma studio needs WebGL 2. Try enabling hardware acceleration in your browser.';
   }
   const {sceneAt, presets, palette:applyPalette} = window.LumaThemes;
@@ -24,25 +24,36 @@
   // Keep stored material IDs and thumbnail filenames stable.
   const finishes={Plush:0,Velvet:1,Glaze:2,Knit:4,Shag:5};
   const {eyeShapes}=pet.constructor;
-  const panels = {
-    Looks:[],
-    Coat:[
-      ['color','Base color'],['material','Finish',Object.keys(finishes)],
-      ['stitch','Stitch size',55,190],['relief','Stitch depth',20,155],['fuzz','Yarn fuzz',0,200],
-      ['locks','Clumping',0,150],['length','Fur length',18,210],['density','Density',35,100],
-      ['frizz','Fluffiness',0,175],['thickness','Strand width',45,160],['wind','Wind',-100,100],
-      ['shine','Gloss',0,180]
-    ],
-    Body:[['body','Silhouette',Object.keys(bodies)],['width','Width',76,116],['height','Height',76,111],
-      ['taper','Taper',-30,35],['square','Squareness',0,100],['ear','Ear tufts',0,100],['paws','Feet',65,138]],
-    Eyes:[['shape','Eye shape',eyeShapes.map(([name])=>name)],
-      ['iris','Eye color'],['eyes','Size',60,142],['gap','Spacing',73,130],['eyeY','Height',-55,45],
-      ['tilt','Tilt',-35,35],['sparkle','Catchlight',0,170]],
-    Style:[['pattern','Pattern',['Solid','Dip dye','Stripes','Spots']],['accent','Second color'],
-      ['blend','Pattern strength',0,100],['frequency','Repeat',40,190],['lamp','Orb color'],
-      ['orb','Orb size',68,128],['power','Glow',0,180],['angle','Light angle',-180,180]],
-    Scene:[],
-    Moves:[]
+
+  const parts={
+    Body:{
+      art:'body',choices:Object.entries(bodies).map(([name,dims])=>[name,Object.fromEntries(bodyKeys.map((key,i)=>[key,dims[i]]))]),
+      fields:[['width','Width',76,116],['height','Height',76,111],['taper','Taper',-30,35],
+        ['square','Squareness',0,100],['ear','Ear tufts',0,100],['paws','Feet',65,138]]
+    },
+    Coat:{
+      art:'material',choices:Object.entries(finishes).map(([name,material])=>[name,{material}]),
+      fields:[['color','Coat color'],['stitch','Stitch size',55,190],['relief','Stitch depth',20,155],['fuzz','Yarn fuzz',0,200],
+        ['locks','Clumping',0,150],['length','Fur length',18,210],['density','Density',35,100],
+        ['frizz','Fluffiness',0,175],['thickness','Strand width',45,160],['wind','Wind',-100,100],['shine','Gloss',0,180]]
+    },
+    Eyes:{
+      art:'shape',choices:eyeShapes.map(([name],shape)=>[name,{shape}]),
+      fields:[['iris','Eye color'],['eyes','Size',60,142],['gap','Spacing',73,130],['eyeY','Height',-55,45],
+        ['tilt','Tilt',-35,35],['sparkle','Catchlight',0,170]]
+    },
+    Pattern:{
+      art:'pattern',choices:['Solid','Dip dye','Stripes','Spots'].map((name,pattern)=>[name,{pattern}]),
+      fields:[['accent','Second color'],['blend','Strength',0,100],['frequency','Repeat',40,190]]
+    },
+    Orb:{
+      choices:[['Honey','#ffb453'],['Blush','#ff80ae'],['Mint','#8cf5c3'],['Sky','#6fcbff'],['Lilac','#bc96ff'],['Moon','#f1f5ff']].map(([name,lamp])=>[name,{lamp}]),
+      fields:[['lamp','Orb color'],['orb','Size',68,128],['power','Glow',0,180],['angle','Light angle',-180,180]]
+    },
+    Scene:{
+      choices:presets.map(({name,minutes})=>[name,{sceneTime:minutes,syncTime:false}]),
+      fields:[['sceneTime','Time of day',0,1439]]
+    }
   };
   function icon(key){
     const ns='http://www.w3.org/2000/svg';
@@ -76,11 +87,6 @@
     image.src='/folio/choices/'+key+'-'+index+'.webp';
     return image;
   }
-  const {items,current}=LumaLooks.read();
-  const initial=items.find(item=>item.id===current) || items[0];
-  let state={...(initial?.look ?? defaults)}, tab='Scene';
-  const past=[], future=[];
-  const equal=(a,b)=>Object.keys(defaults).filter(k=>k!=="sceneTime"&&k!=="syncTime").every(k=>a[k]===b[k]);
   function button(parent,text,action){
     const b=document.createElement('button');
     b.textContent=text;
@@ -89,7 +95,57 @@
     return b;
   }
   function pressed(b,on){b.setAttribute('aria-pressed',String(on))}
+
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const compact=matchMedia('(max-width: 780px)');
+  const past=[],future=[],updates=[];
+  const {items,current}=LumaLooks.read();
+  const initial=items.find(item=>item.id===current)||items[0];
+  let editing=false,showDetails=!compact.matches,tab='Body';
+  let drafts=new Map();
+  let model=design(initial?.id||'Frost',initial?.look||defaults);
+  let state={...model.base};
+
+  function closest(part,look){
+    const {choices}=parts[part];
+    const score=([,patch])=>Object.entries(patch).reduce((sum,[key,target])=>{
+      if(key==='lamp')return sum+colorDistance(target,look.lamp);
+      if(key==='sceneTime'){
+        const d=Math.abs(look.sceneTime-target);
+        return sum+Math.min(d,1440-d);
+      }
+      return sum+Math.abs(look[key]-target);
+    },0);
+    const distances=choices.map(score);
+    return distances.indexOf(Math.min(...distances));
+  }
+  function colorDistance(a,b){
+    return [1,3,5].reduce((sum,i)=>sum+(parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16))**2,0);
+  }
+  function design(source,base){
+    const start=Object.fromEntries(Object.keys(parts).map(key=>[key,closest(key,base)]));
+    return {source,base:{...base},start,picks:{...start},edits:{}};
+  }
+  // Each preset owns its changes. Only the active patch for each part is
+  // flattened into the look that the renderer and the collection understand.
+  function reference(part,index){
+    const {fields,choices}=parts[part];
+    const patch=choices[index][1];
+    const values={...patch};
+    const original=index===model.start[part];
+    for(const [key] of fields){
+      values[key]=key in patch?patch[key]:defaults[key];
+      if((key==='color'||key==='iris'||key==='accent')&&!(key in patch))values[key]=model.base[key];
+    }
+    if(original)for(const key in values)values[key]=model.base[key];
+    return values;
+  }
+  function token(part=tab,index=model.picks[part]){return part+'-'+index}
   function paint(){
+    state={...model.base};
+    for(const [part,index] of Object.entries(model.picks)){
+      Object.assign(state,reference(part,index),model.edits[token(part,index)]);
+    }
     pet.appearance=state;
     pet.refresh();
     const scene=pet.scene;
@@ -97,29 +153,37 @@
     if(document.body.dataset.air!==scene.air)document.body.dataset.air=scene.air;
     applyPalette(document.body,scene,state);
     window.studioLight?.(scene);
-    for(const b of document.querySelectorAll('.hours button'))pressed(b,+b.dataset.minutes===scene.minutes);
     $('#undo').disabled=!past.length;
     $('#redo').disabled=!future.length;
-    for(const b of document.querySelectorAll('.presets button')) pressed(b,equal(state,{...defaults,...looks[b.title]}));
+    for(const update of updates)update();
   }
+  function modified(){
+    return Object.keys(model.edits).length>0||Object.keys(model.picks).some(key=>model.picks[key]!==model.start[key]);
+  }
+  // Inactive drafts are immutable. Keep undo snapshots small while comparing looks.
+  function snapshot(){return {model:structuredClone(model),drafts:new Map(drafts)}}
   function remember(){
-    past.push({...state});
+    past.push(snapshot());
     if(past.length>80)past.shift();
     future.length=0;
   }
-  function change(patch){
-    remember();
-    Object.assign(state,patch);
-    render();
+  function edit(patch,first=true){
+    if(first)remember();
+    const base=reference(tab,model.picks[tab]);
+    const changes=model.edits[token()]??={};
+    for(const [key,value] of Object.entries(patch)){
+      if(value===base[key])delete changes[key];
+      else changes[key]=value;
+    }
+    if(!Object.keys(changes).length)delete model.edits[token()];
+    paint();
   }
   function travel(from,to){
     if(!from.length)return;
-    to.push({...state});
-    state=from.pop();
+    to.push(snapshot());
+    ({model,drafts}=from.pop());
     render();
   }
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const cleanups=[];
   function ruler(parent,output,{label,min=0,max,value,format,change,unit=1,major=10,loop=false,labels=false}){
     const track=document.createElement('div');
     track.className='ruler';
@@ -240,63 +304,19 @@
   }
 
   const clockText=m=>[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':');
-  let timeDial;
-  function scenePanel(root){
-    root.innerHTML=`<div class="day">
-      <div>Time of day<span class="theme-preview" title="Scene palette" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-      <output></output>
-    </div>
-    <div class="hours" role="group" aria-label="Time presets"></div>
-    <label class="sync">Sync with local time<input type="checkbox" role="switch"></label>`;
-    const sync=root.querySelector('input');
-    sync.checked=state.syncTime;
-    sync.onchange=()=>{
-      remember();
-      state.sceneTime=pet.scene.minutes;
-      state.syncTime=sync.checked;
-      paint();
-      timeDial.set(pet.scene.minutes);
-    };
-    timeDial=ruler($('.day'),$('.day output'),{
-      label:'Time of day',value:pet.scene.minutes,max:1439,loop:true,unit:15,major:60,labels:true,format:clockText,
-      change(minutes,first){
-        if(first)remember();
-        state.syncTime=sync.checked=false;
-        state.sceneTime=minutes;
-        paint();
-      }
-    });
-    cleanups.push(()=>{timeDial.destroy();timeDial=null});
-    for(const {minutes,name} of presets){
-      const b=button($('.hours'),name,()=>{
-        remember();
-        state.syncTime=sync.checked=false;
-        state.sceneTime=minutes;
-        timeDial.set(minutes);
-        paint();
-      });
-      const sky=sceneAt(minutes);
-      b.style.setProperty('--sky','linear-gradient(165deg,'+sky.edge+','+sky.center+' 75%,'+sky.floor+')');
-      b.style.setProperty('--sun',sky.tone==='dark'?'#fff4cc':'#fffdf3');
-      b.dataset.minutes=minutes;
-      const time=document.createElement('small');
-      time.textContent=clockText(minutes);
-      b.append(time);
-    }
-    paint();
-  }
-  pet.addEventListener('clocktick',()=>{
-    paint();
-    timeDial?.set(pet.scene.minutes);
+
+  const turn=$('.turn');
+  const restoreRotation=resetButton(turn,'rotation',()=>{
+    rotation.set(0);pet.rotation=0;pet.refresh();restoreRotation.disabled=true;
+    turn.querySelector('.ruler').focus({preventScroll:true});
   });
-  const turn=document.createElement('div');
-  turn.className='turn';
-  turn.innerHTML='<output></output>';
-  $('.stage').append(turn);
+  restoreRotation.disabled=true;
   const rotation=ruler(turn,turn.firstChild,{
     label:'Rotate Luma',max:359,value:0,unit:5,major:45,loop:true,format:n=>n+'°',
-    change:n=>{pet.rotation=n;pet.refresh()}
+    change:n=>{pet.rotation=n;restoreRotation.disabled=n===0;pet.refresh()}
   });
+  turn.append(restoreRotation);
+
   // Scene-tinted motion cues sit on top of the transparent pose renders.
   const moveArt={
     dance:'<path d="M13 28V13l11-3v13" stroke-width="2"/><g fill="currentColor" stroke="none"><ellipse cx="10" cy="28" rx="4" ry="3.3"/><ellipse cx="21" cy="24" rx="4" ry="3.3"/></g><path d="M94 34V21q1 4 5 5"/><ellipse fill="currentColor" cx="92" cy="34" rx="2.5" ry="2"/>',
@@ -313,11 +333,28 @@
       <label class="sync">Loop<input type="checkbox" role="switch"></label>
     </div>
     <div class="moves" role="group" aria-label="Animations"></div>`;
+    const trigger=$('#motion-toggle'),stop=$('#motion-stop');
+    function menu(open){
+      root.hidden=!open;
+      trigger.setAttribute('aria-expanded',String(open));
+    }
+    trigger.onclick=()=>menu(root.hidden);
+    stop.onclick=()=>{pet.playMove(null);trigger.focus({preventScroll:true})};
+    document.addEventListener('pointerdown',e=>{if(!e.target.closest('.motion-menu'))menu(false)});
+    document.addEventListener('focusin',e=>{if(!e.target.closest('.motion-menu'))menu(false)});
     const loop=root.querySelector('input'),grid=root.querySelector('.moves');
     loop.checked=!!pet.loopMoves;
     loop.onchange=()=>{pet.loopMoves=loop.checked};
     for(const [kind,art] of Object.entries(moveArt)){
-      const b=button(grid,'',()=>pet.playMove(pet.currentMove===kind?null:kind));
+      const b=button(grid,'',()=>{
+        const next=pet.currentMove===kind?null:kind;
+        if(next&&compact.matches){
+          showDetails=false;
+          layout();
+        }
+        pet.playMove(next);
+        if(next&&innerWidth<1020){menu(false);trigger.focus({preventScroll:true})}
+      });
       b.dataset.move=kind;
       const pose=document.createElement('span');
       pose.className='move-art';
@@ -331,6 +368,7 @@
     let progress;
     function sync(){
       progress?.cancel();
+      stop.hidden=!pet.currentMove;
       for(const b of grid.children){
         const active=b.dataset.move===pet.currentMove;
         pressed(b,active);
@@ -343,21 +381,16 @@
       const bar=grid.querySelector('[aria-pressed=true] i');
       progress=bar.animate([{scale:'0 1'},{scale:'1 1'}],{duration:e.detail,fill:'forwards'});
     }
-    function escape(e){
-      if(e.key==='Escape')pet.playMove(null);
-    }
+
     pet.addEventListener('movechange',sync);
     pet.addEventListener('movestart',play);
-    document.addEventListener('keydown',escape);
-    sync();
-    cleanups.push(()=>{
-      pet.removeEventListener('movechange',sync);
-      pet.removeEventListener('movestart',play);
-      document.removeEventListener('keydown',escape);
-      pet.playMove(null);
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+      if(!root.hidden){menu(false);trigger.focus({preventScroll:true})}
+      else pet.playMove(null);
     });
+    sync();
   }
-  // Hue runs clockwise from red. Distance from the centre sets saturation.
   function fromHex(hex){
     const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
     const v=Math.max(r,g,b), d=v-Math.min(r,g,b);
@@ -372,93 +405,6 @@
     };
     return '#'+channel(5)+channel(3)+channel(1);
   }
-  function palette(root,key,label,tool){
-    root.classList.add('color-editor');
-    root.innerHTML=`<div class="row"><span></span><label class="hex"><i></i><input type="text" aria-label="Hex color" maxlength="7" spellcheck="false" autocomplete="off"></label></div>
-      <div class="palette">
-        <div class="wheel" role="group" aria-label="Color wheel"><i></i>
-          <input type="range" aria-label="Hue" max="359">
-          <input type="range" aria-label="Saturation" max="100">
-        </div>
-        <input class="brightness" type="range" aria-label="Brightness" min="0" max="100">
-      </div>
-      <div class="swatches"></div>`;
-    root.querySelector('.row span').textContent=label;
-    const wheel=root.querySelector('.wheel'), handle=wheel.querySelector('i');
-    const [hex,hue,saturation,brightness]=root.querySelectorAll('input');
-    const swatches=root.querySelector('.swatches');
-    let hsv=fromHex(state[key]), editing=false;
-    function update(){
-      const {h,s,v}=hsv, angle=h*Math.PI/180;
-      hue.value=Math.round(h)%360;
-      saturation.value=Math.round(s*100);
-      brightness.value=Math.round(v*100);
-      brightness.style.setProperty('--bright',toHex({...hsv,v:1}));
-      handle.style.left=(50+50*s*Math.sin(angle))+'%';
-      handle.style.top=(50-50*s*Math.cos(angle))+'%';
-      hex.value=state[key];
-      tool.style.setProperty('--sample',state[key]);
-      root.style.setProperty('--sample',state[key]);
-      for(const b of swatches.children)pressed(b,b.title===state[key]);
-    }
-    function apply(next){
-      hsv=next;
-      const color=toHex(hsv);
-      if(color!==state[key]){
-        if(!editing)remember();
-        editing=true;
-        state[key]=color;
-        paint();
-      }
-      update();
-    }
-    function select(color){
-      editing=false;
-      apply(fromHex(color));
-      editing=false;
-    }
-    for(const color of colors){
-      const b=button(swatches,'',()=>select(color));
-      b.title=color;
-      b.setAttribute('aria-label',label+' '+color);
-      b.style.background=color;
-    }
-    hex.onchange=()=>{
-      let value=hex.value.trim().replace(/^#/,'');
-      if(/^[a-f0-9]{3}$/i.test(value))value=[...value].map(x=>x+x).join('');
-      if(/^[a-f0-9]{6}$/i.test(value))select('#'+value);
-      else update();
-    };
-    hex.onfocus=()=>hex.select();
-    hex.onkeydown=e=>{
-      if(e.key==='Escape')update();
-      if(e.key==='Escape'||e.key==='Enter')hex.blur();
-    };
-    for(const [input,part,scale] of [[hue,'h',1],[saturation,'s',100],[brightness,'v',100]]){
-      input.oninput=()=>apply({...hsv,[part]:input.valueAsNumber/scale});
-      input.onchange=input.onblur=()=>{editing=false};
-    }
-    function pick(e){
-      const rect=wheel.getBoundingClientRect();
-      const x=2*(e.clientX-rect.left)/rect.width-1, y=2*(e.clientY-rect.top)/rect.height-1;
-      const h=(Math.atan2(x,-y)*180/Math.PI+360)%360;
-      apply({h,s:Math.min(1,Math.hypot(x,y)),v:hsv.v});
-    }
-    wheel.onpointerdown=e=>{
-      if(e.button!==0||!e.isPrimary)return;
-      wheel.setPointerCapture(e.pointerId);
-      editing=false;
-      pick(e);
-    };
-    wheel.onpointermove=e=>{if(wheel.hasPointerCapture(e.pointerId))pick(e)};
-    wheel.onlostpointercapture=()=>{editing=false};
-    update();
-  }
-
-  const selected={};
-  const shortNames={color:'Color',length:'Length',frizz:'Fluff',thickness:'Strands',locks:'Clumps',
-    stitch:'Stitches',relief:'Depth',fuzz:'Fuzz',body:'Shape',square:'Corners',ear:'Ears',
-    iris:'Color',shape:'Shape',sparkle:'Glint',blend:'Strength',accent:'Accent',lamp:'Orb tint',orb:'Orb size',angle:'Light'};
   function available([key]){
     if(['stitch','relief','fuzz'].includes(key))return state.material===4;
     if(['locks','length','density','frizz','thickness','wind'].includes(key))return ![2,3,4].includes(state.material);
@@ -492,115 +438,321 @@
       {transform:'none'}
     ],290+90*distance);
   }
-  function render(){
-    cleanups.splice(0).forEach(fn=>fn());
-    paint();
-    for(const b of $('#tabs').children){
-      const active=b.textContent===tab;
-      pressed(b,active);
-      if(active)moveTabPill(b);
-    }
-    const root=$('#controls');
-    root.replaceChildren();
-    $('.presets').hidden=tab!=='Looks';
-    root.hidden=tab==='Looks';
-    if(tab==='Looks')return;
-    if(tab==='Scene')return scenePanel(root);
-    if(tab==='Moves')return movesPanel(root);
-    const items=panels[tab].filter(available);
-    const active=items.find(([k])=>k===selected[tab])||items[0];
-    const strip=document.createElement('div');
-    strip.className='instruments';
-    strip.setAttribute('role','group');
-    strip.setAttribute('aria-label',tab+' tools');
-    const group=document.createElement('div');
-    group.className='group';
-    root.append(strip,group);
-    for(const [key,title,opts] of items){
-      const b=button(strip,shortNames[key]||title,()=>{
-        selected[tab]=key;
-        render();
-        $('#controls .instruments [aria-pressed=true]').focus({preventScroll:true});
-      });
-      b.title=title;
-      b.setAttribute('aria-label',title);
-      pressed(b,key===active[0]);
-      const badge=document.createElement('span');
-      if(Array.isArray(opts)){
-        const index=key==='body'?Math.max(0,Object.values(bodies).findIndex(v=>bodyKeys.every((f,j)=>state[f]===v[j]))):state[key];
-        badge.append(thumbnail(key,index));
-      }else if(opts===undefined){
-        badge.className='sample';
-        b.style.setProperty('--sample',state[key]);
-      }else badge.append(icon(key));
-      b.prepend(badge);
-    }
-    const tool=strip.querySelector('[aria-pressed=true]');
-    strip.scrollLeft=tool.offsetLeft+(tool.offsetWidth-strip.clientWidth)/2;
-    const [k,title,options,high]=active;
-    const label=k==='color'&&state.material===4?'Yarn color':title;
-    if(options===undefined)return palette(group,k,label,tool);
-    const row=document.createElement('div');
-    row.className='row';
-    row.textContent=label;
-    group.append(row);
-    if(Array.isArray(options)){
-      const choices=document.createElement('div');
-      choices.className='choices '+k;
-      choices.setAttribute('role','group');
-      choices.setAttribute('aria-label',label);
-      group.append(choices);
-      options.forEach((name,index)=>{
-        const i=k==='material'?finishes[name]:index;
-        const body=k==='body';
-        const b=button(choices,name,()=>{
-          change(body?Object.fromEntries(bodyKeys.map((field,j)=>[field,bodies[name][j]])):{[k]:i});
-          $('#controls .choices').children[index].focus({preventScroll:true});
-        });
-        b.prepend(thumbnail(k,i));
-        pressed(b,body?bodyKeys.every((field,j)=>state[field]===bodies[name][j]):state[k]===i);
-      });
-      const picked=choices.querySelector('[aria-pressed=true]');
-      if(picked)choices.scrollLeft=picked.offsetLeft+(picked.offsetWidth-choices.clientWidth)/2;
-      return;
-    }
-    group.classList.add('slider');
-    const output=document.createElement('output');
-    row.append(output);
-    const suffix=['tilt','angle'].includes(k)?'°':'%';
-    const dial=ruler(group,output,{
-      label,min:options,max:high,value:state[k],format:v=>v+suffix,
-      change(v,first){
-        if(first)remember();
-        state[k]=v;
-        paint();
-      }
-    });
-    cleanups.push(dial.destroy);
+
+
+  function resetButton(parent,title,reset){
+    const b=button(parent,'',reset);
+    b.className='restore';
+    b.title='Reset '+title;
+    b.setAttribute('aria-label',b.title);
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9A8 8 0 1 1 5 16M4.5 3.7V9H10"/></svg>';
+    return b;
   }
-  for(const name of Object.keys(panels))button($('#tabs'),name,()=>{
-    if(tab===name)return;
-    tab=name;
+  function slider(parent,{key,label,min,max,read,write,baseline,format,reset,dirty}){
+    const row=document.createElement('div');
+    row.className='adjust-row';
+    row.innerHTML='<div class="adjust-label"><label></label><output></output></div>'+
+      '<div class="range"><div class="track"><span class="lens"></span></div><input type="range"></div>';
+    parent.append(row);
+    const head=row.firstChild,name=head.querySelector('label'),input=row.querySelector('input'),output=head.querySelector('output');
+    input.id='range-'+key;
+    name.htmlFor=input.id;
+    output.setAttribute('for',input.id);
+    name.textContent=label;
+    if(!['h','s','v','sceneTime'].includes(key))name.prepend(icon(key));
+    input.min=min;
+    input.max=max;
+    const revert=resetButton(head,label,()=>{
+      if(reset)reset();else write(baseline,true);
+      input.focus({preventScroll:true});
+    });
+    let changing=false;
+    input.oninput=()=>{
+      write(input.valueAsNumber,!changing);
+      changing=true;
+    };
+    input.onchange=input.onblur=input.onpointercancel=()=>{changing=false};
+    updates.push(()=>{
+      const value=read(),text=format(value);
+      if(input.valueAsNumber!==value)input.value=value;
+      row.style.setProperty('--value',(value-min)/(max-min)*100+'%');
+      output.textContent=text;
+      input.setAttribute('aria-valuetext',text);
+      revert.disabled=dirty?!dirty():value===baseline;
+    });
+    return row;
+  }
+  function colorEditor(parent,key,label,baseline){
+    const editor=document.createElement('div');
+    editor.className='color-editor';
+    editor.innerHTML='<div class="adjust-label"><button class="color-toggle" aria-expanded="false"><span></span><i></i></button></div>'+
+      '<div class="channels" hidden><label class="hex">Hex<input type="text" maxlength="7" spellcheck="false" autocomplete="off"></label></div>';
+    parent.append(editor);
+    const toggle=editor.querySelector('button'),channels=editor.lastChild,hex=editor.querySelector('input');
+    toggle.firstChild.textContent=label;
+    toggle.onclick=()=>{
+      channels.hidden=!channels.hidden;
+      toggle.setAttribute('aria-expanded',String(!channels.hidden));
+      updateOverflow();
+    };
+    const base=fromHex(baseline);
+    let hsv=fromHex(state[key]),last=state[key];
+    function set(color,first=true){
+      last=color;
+      edit({[key]:color},first);
+    }
+    function revert(){
+      hsv={...base};
+      set(baseline);
+    }
+    const restore=resetButton(editor.firstChild,label,revert);
+    hex.onchange=()=>{
+      let value=hex.value.trim().replace(/^#/,'');
+      if(/^[a-f0-9]{3}$/i.test(value))value=[...value].map(x=>x+x).join('');
+      if(/^[a-f0-9]{6}$/i.test(value)){
+        hsv=fromHex('#'+value);
+        set('#'+value.toLowerCase());
+      }
+      hex.value=last;
+    };
+    hex.onkeydown=e=>{
+      if(e.key==='Escape')hex.value=last;
+      if(e.key==='Escape'||e.key==='Enter')hex.blur();
+    };
+    updates.push(()=>{
+      if(state[key]!==last){last=state[key];hsv=fromHex(last)}
+      restore.disabled=last===baseline;
+      toggle.style.setProperty('--sample',last);
+      if(document.activeElement!==hex)hex.value=last;
+      editor.style.setProperty('--hue',toHex({...hsv,v:1,s:1}));
+      editor.style.setProperty('--bright',toHex({...hsv,v:1}));
+    });
+    for(const [part,title,scale,max] of [['h','Hue',1,360],['s','Saturation',100,100],['v','Brightness',100,100]]){
+      const row=slider(channels,{
+        key:part,label:title,min:0,max,baseline:base[part]*scale,
+        read:()=>Math.round(hsv[part]*scale),format:v=>v+(part==='h'?'°':'%'),
+        dirty:()=>Math.abs(hsv[part]-base[part])>.00001,
+        write:(n,first)=>{hsv[part]=n/scale;set(toHex(hsv),first)}
+      });
+      row.dataset.channel=part;
+    }
+  }
+  const side=$('#details');
+  function updateOverflow(){
+    side.classList.toggle('more-above',side.scrollTop>2);
+    side.classList.toggle('more-below',side.scrollHeight-side.clientHeight-side.scrollTop>2);
+  }
+  side.addEventListener('scroll',updateOverflow,{passive:true});
+  new ResizeObserver(updateOverflow).observe(side);
+  function details(){
+    const panel=side;
+    panel.replaceChildren();
+    panel.scrollTop=0;
+    const base=reference(tab,model.picks[tab]);
+    for(const [key,label,min,max] of parts[tab].fields.filter(available)){
+      if(min===undefined){colorEditor(panel,key,label,base[key]);continue}
+      const clock=key==='sceneTime';
+      const suffix=['angle','tilt'].includes(key)?'°':'%';
+      slider(panel,{
+        key,label,min,max,baseline:base[key],
+        format:clock?clockText:v=>v+suffix,
+        read:()=>clock?pet.scene.minutes:state[key],
+        write:(n,first)=>edit(clock?{sceneTime:n,syncTime:false}:{[key]:n},first),
+        dirty:()=>state[key]!==base[key]||(clock&&state.syncTime!==base.syncTime),
+        reset:()=>edit(clock?{sceneTime:base.sceneTime,syncTime:base.syncTime}:{[key]:base[key]})
+      });
+    }
+    if(tab==='Scene'){
+      const sync=document.createElement('label');
+      sync.className='sync';
+      sync.innerHTML='Sync with local time<input type="checkbox" role="switch">';
+      const box=sync.lastChild;
+      box.onchange=()=>edit({syncTime:box.checked,sceneTime:pet.scene.minutes});
+      panel.append(sync);
+      updates.push(()=>{box.checked=state.syncTime});
+    }
+  }
+
+
+  function tile(root,label,art,action){
+    const wrap=document.createElement('div');
+    wrap.className='tile';
+    const b=button(wrap,'',action);
+    const text=document.createElement('span');
+    text.textContent=label;
+    b.className='pick';
+    b.append(art,text);
+    b.title=label;
+    root.append(wrap);
+    return b;
+  }
+  function partTiles(){
+    const grid=$('.choices'),part=parts[tab];
+    grid.replaceChildren();
+    grid.setAttribute('aria-label',tab+' presets');
+    grid.dataset.part=tab;
+    part.choices.forEach(([name,patch],index)=>{
+      let art;
+      if(tab==='Scene'){
+        const sky=sceneAt(patch.sceneTime);
+        art=document.createElement('i');
+        art.style.setProperty('--sky','linear-gradient(165deg,'+sky.edge+','+sky.center+' 76%,'+sky.floor+')');
+        art.style.setProperty('--sun',sky.tone==='dark'?'#fff4cc':'#fffdf3');
+      }else if(tab==='Orb'){
+        art=document.createElement('i');
+        art.style.setProperty('--orb',patch.lamp);
+      }else art=thumbnail(part.art,patch.material??index);
+      const pick=tile(grid,name,art,()=>{
+        if(model.picks[tab]===index)return;
+        remember();
+        model.picks[tab]=index;
+        render();
+        grid.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      });
+      pressed(pick,index===model.picks[tab]);
+      const restore=resetButton(pick.parentNode,name+' preset',()=>{
+        remember();
+        delete model.edits[token(tab,index)];
+        paint();
+        pick.focus({preventScroll:true});
+      });
+      updates.push(()=>{restore.hidden=!model.edits[token(tab,index)]});
+    });
+  }
+  function choose(source,look){
+    if(source===model.source)return;
+    remember();
+    if(modified())drafts.set(model.source,model);
+    model=drafts.has(source)?structuredClone(drafts.get(source)):design(source,look);
+    drafts.delete(source);
+    paint();
+  }
+  const portraits=new Map();
+  function portrait(item){
+    if(portraits.has(item.id))return portraits.get(item.id);
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=192;
+    const io=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return;
+      io.disconnect();
+      if(pet.dataset.renderer==='webgl2')pet.drawPreview(item.look,canvas);
+    });
+    io.observe(canvas);
+    portraits.set(item.id,canvas);
+    return canvas;
+  }
+  function revealLook(){
+    const list=$('.presets .tiles'),pick=list?.querySelector('[aria-pressed=true]');
+    if(!pick||!list.clientWidth)return;
+    const frame=list.getBoundingClientRect(),box=pick.getBoundingClientRect();
+    if(box.left<frame.left||box.right>frame.right)
+      list.scrollLeft+=box.left-frame.left+(box.width-frame.width)/2;
+    if(box.top<frame.top||box.bottom>frame.bottom)
+      list.scrollTop+=box.top-frame.top+(box.height-frame.height)/2;
+  }
+  new ResizeObserver(revealLook).observe($('.presets'));
+  function gallery(){
+    const root=$('.presets');
+    const list=document.createElement('div');
+    list.className='tiles';
+    root.replaceChildren(list);
+    function add(source,label,art,select){
+      const b=tile(source==='custom'?root:list,label,art,select);
+      const reset=resetButton(b.parentElement,label+' preset',()=>{
+        remember();
+        if(model.source===source)model=design(source,model.base);
+        else drafts.delete(source);
+        paint();b.focus({preventScroll:true});
+      });
+      updates.push(()=>{
+        const active=source===model.source;
+        pressed(b,active);
+        reset.hidden=active?!modified():!drafts.has(source);
+      });
+    }
+    for(const [name,patch] of Object.entries(looks)){
+      add(name,name,thumbnail('look',name.toLowerCase()),()=>choose(name,{
+        ...defaults,...patch,sceneTime:state.sceneTime,syncTime:state.syncTime
+      }));
+    }
+    const {items}=LumaLooks.read();
+    items.forEach((item,index)=>add(item.id,item.name||'Luma '+(items.length-index),
+      portrait(item),()=>choose(item.id,item.look)));
+    const plus=document.createElement('i');
+    plus.className='plus';
+    add('custom','Create',plus,()=>{
+      choose('custom',{...defaults,sceneTime:state.sceneTime,syncTime:state.syncTime});
+      enterEditor();
+    });
+    root.lastChild.classList.add('create');
+    root.classList.toggle('collection',items.length>1);
+    root.classList.toggle('has-saves',items.length>0);
+  }
+  function layout(){
+    const show=editing&&!!$('#details').childElementCount;
+    $('#adjust').hidden=!show;
+    $('#adjust').setAttribute('aria-expanded',String(show&&showDetails));
+    $('#details').hidden=!(show&&showDetails);
+    document.body.classList.toggle('adjusting',show&&showDetails);
+  }
+  function render(){
+    updates.length=0;
+    paint();
+    $('#start').hidden=editing;
+    $('#editor').hidden=!editing;
+    if(editing){
+      for(const b of $('#tabs').children){
+        const active=b.textContent===tab;
+        pressed(b,active);
+        if(active)moveTabPill(b);
+      }
+      partTiles();
+      details();
+    }else gallery();
+    for(const update of updates)update();
+    layout();
+    updateOverflow();
+    if(!editing)revealLook();
+  }
+  function enterEditor(){
+    editing=true;
+    render();
+    $('#tabs [aria-pressed=true]').focus({preventScroll:true});
+  }
+  $('#customize').onclick=enterEditor;
+  $('#looks').onclick=()=>{
+    editing=false;
+    render();
+    const chosen=$('.presets [aria-pressed=true]');
+    chosen?.focus({preventScroll:true});
+  };
+  $('#adjust').onclick=()=>{showDetails=!showDetails;layout()};
+  compact.addEventListener('change',()=>{showDetails=!compact.matches;layout()});
+  for(const part of Object.keys(parts))button($('#tabs'),part,()=>{
+    if(tab===part)return;
+    tab=part;
     render();
   });
-  for(const [name,patch] of Object.entries(looks)){
-    const b=button($('.presets'),name,()=>change({...defaults,...patch,sceneTime:state.sceneTime,syncTime:state.syncTime}));
-    b.title=name;
-    b.prepend(thumbnail('look',name.toLowerCase()));
-  }
+  pet.addEventListener('clocktick',paint);
+  movesPanel($('#motion-list'));
   $('#undo').onclick=()=>travel(past,future);
   $('#redo').onclick=()=>travel(future,past);
-  $('#reset').onclick=()=>{rotation.set(0);pet.rotation=0;change(defaults)};
+
   $('#shuffle').onclick=()=>{
     const pick=a=>a[Math.floor(Math.random()*a.length)];
     const next={...defaults,sceneTime:state.sceneTime,syncTime:state.syncTime};
-    for(const [k,,min,max] of Object.values(panels).flat()){
+    for(const [k,,min,max] of Object.values(parts).filter(part=>part!==parts.Scene).flatMap(part=>part.fields)){
       if(max!==undefined)next[k]=Math.round(min+Math.random()*(max-min));
     }
     Object.assign(next,{color:pick(colors),accent:pick(colors),lamp:pick(colors.slice(0,-1)),
       pattern:pick([0,1,2,3]),shape:Math.floor(Math.random()*eyeShapes.length),material:pick([0,0,1,2,4,4,5,5]),
       power:100, density:95, sparkle:100,iris:next.color==='#242439'?'#ffffff':'#181527'});
-    change(next);pet.boop();
+    remember();
+    if(model.source!=='custom'&&modified())drafts.set(model.source,model);
+    drafts.delete('custom');
+    model=design('custom',next);
+    render();
+    pet.boop();
   };
   const ready=$('#ready'), nickname=$('#nickname');
   let savedLook;
@@ -624,6 +776,12 @@
     ready.style.setProperty('--coat',state.color);
     $('#saved-pet').src=pet.snapshot(0);
     ready.showModal();
+  };
+  ready.onclose=()=>{
+    if(!savedLook)return;
+    drafts.delete(savedLook.id);
+    model=design(savedLook.id,savedLook.look);
+    render();
   };
   $('#close-ready').onclick=()=>ready.close();
   $('#share-saved').onclick=()=>LumaShare.open(pet,true,nickname.value);

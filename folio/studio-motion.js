@@ -1,4 +1,5 @@
-/* Button motion adapted from millkivey/liquid-glass (src/button.js and src/spring.js).
+/* Button motion and slider refraction adapted from millkivey/liquid-glass
+   (src/button.js, src/spring.js and the soft profile of src/optics.js).
 https://github.com/millkivey/liquid-glass/tree/b707f7e
 
 MIT License
@@ -24,6 +25,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 (() => {
+  // Every thumb refracts the same horizontal rail. Trace it once at 4x,
+  // then use the result as an alpha mask so the glass stays clear in any scene.
+  function railMask() {
+    const radius = 11, bezel = 7, depth = 9, gap = 6, ior = 1.5;
+    const profile = t => (1 - (1 - t) ** 4) ** .25;
+    function bendAt(d) {
+      if (d >= bezel) return 0;
+      const e = .001, t = Math.min(1-e, Math.max(e, d/bezel));
+      const slope = (profile(t+e) - profile(t-e)) * depth/(2*e*bezel);
+      const a = Math.atan(slope), b = Math.asin(Math.sin(a)/ior);
+      return (profile(d/bezel)*depth + gap) * Math.tan(a-b);
+    }
+    const canvas = document.createElement('canvas');
+    const size = canvas.width = canvas.height = radius*8;
+    const ctx = canvas.getContext('2d');
+    const map = ctx.createImageData(size,size);
+    for (let i = 0; i < size*size; i++) {
+      const x = (i%size + .5)/4 - radius, y = (Math.floor(i/size) + .5)/4 - radius;
+      const r = Math.hypot(x,y);
+      if (r >= radius-.5) continue;
+      const sampleY = y*(1 - bendAt(radius-r)/r);
+      map.data[4*i+3] = 156*Math.min(1, (1-Math.abs(sampleY))*4);
+    }
+    ctx.putImageData(map,0,0);
+    document.documentElement.style.setProperty('--lens-map','url('+canvas.toDataURL()+')');
+  }
+  railMask();
+
   class Spring {
     constructor(x = 0) { this.x = x; this.to = x; this.v = 0; }
 
@@ -49,11 +78,10 @@ SOFTWARE.
   const motions = new Map();
   let frame = 0, last = 0;
 
-  // The editor replaces tool and choice buttons on selection. Keep the
+  // The editor replaces preset buttons on selection. Keep the
   // returning spring attached to the corresponding control across that render.
   function keyFor(el) {
-    if (el.closest('.instruments')) return 'tool:' + el.title;
-    if (el.closest('.choices')) return 'choice:' + el.textContent;
+    if (el.matches('.pick')) return 'pick:' + el.title;
     return el;
   }
 
@@ -63,7 +91,7 @@ SOFTWARE.
     frame = 0;
     for (const [key, motion] of motions) {
       if (!motion.el.isConnected) {
-        const replacement = [...document.querySelectorAll('.instruments button,.choices button')]
+        const replacement = [...document.querySelectorAll('.pick')]
           .find(button => keyFor(button) === key);
         if (!replacement) { motions.delete(key); continue; }
         motion.el = replacement;
@@ -109,7 +137,7 @@ SOFTWARE.
     const m = motions.get(key) || {
       press:new Spring(), x:new Spring(), y:new Spring(),
       box:el.getBoundingClientRect(),
-      compact:!!el.closest('#controls,#tabs,.presets,.tools')
+      compact:!!el.closest('.panel,.tools,#details,.motion-menu,.stage-footer')
     };
     if (m.press.to || !m.box.width || !m.box.height) return;
     motions.set(key, m);

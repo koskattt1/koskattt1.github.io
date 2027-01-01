@@ -1392,8 +1392,17 @@ class LumaPet extends HTMLElement {
     }
     minuteTimer=setTimeout(tick,60020-Date.now()%60000);
     cleaners.push(()=>clearTimeout(minuteTimer));
+    function still(style,scene,rotation){
+      engine.render({...p,scene,yaw:(rotation||0)*Math.PI/180,style,orb:null,x:0,y:0,hx:0,hy:0,blink:1,jump:0,bounce:0,tuck:0,light:1});
+    }
+    // Reuse the stage for saved tiles, with consistent light and no extra GL contexts.
+    if(studio)this.drawPreview=(look,target)=>{
+      still(look,window.LumaThemes.sceneAt(840),0);
+      target.getContext('2d').drawImage(host.surface,0,0,target.width,target.height);
+      paint();
+    };
     this.snapshot=(rotation=host.rotation)=>{
-      engine.render({...p,scene:host.scene,yaw:(rotation||0)*Math.PI/180,style:host.appearance,orb:null,x:0,y:0,hx:0,hy:0,blink:1,jump:0,bounce:0,tuck:0,light:1});
+      still(host.appearance,host.scene,rotation);
       const url=host.surface.toDataURL('image/png');
       paint();
       return url;
@@ -1444,7 +1453,7 @@ class LumaPet extends HTMLElement {
       for(const fn of cleaners)fn();
       cancelAnimationFrame(frame);clearTimeout(nap);clearTimeout(release);
       if(engine)engine.destroy();
-      this.playMove=this.refresh=this.snapshot=this.repaint=this.boop=this.detach=null;
+      this.drawPreview=this.playMove=this.refresh=this.snapshot=this.repaint=this.boop=this.detach=null;
     };
     resize();
   }
