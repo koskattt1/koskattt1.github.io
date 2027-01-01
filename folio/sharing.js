@@ -7,6 +7,12 @@
   const menu=$('#share-menu'),actions=menu.querySelector('.share-actions');
   let payload,sequence=0;
   const native=$('[data-native]'),feedback=$('[data-feedback]');
+  const toast=menu.querySelector('.share-toast');
+  let toastTimer;
+  function hideToast(){
+    clearTimeout(toastTimer);
+    toast?.classList.remove('visible');
+  }
   async function portrait(pet,size,front=true){
     const img=new Image();
     img.src=pet.snapshot(front?0:pet.rotation);
@@ -58,6 +64,7 @@
       }
       actions.inert=true;
       actions.setAttribute('aria-busy','true');
+      hideToast();
       feedback.textContent='';
       $('[data-local]').hidden=!['localhost','127.0.0.1','[::1]'].includes(link.hostname);
       const preview=menu.querySelector('.portrait');
@@ -91,17 +98,24 @@
     }
   }
   $('[data-dismiss]').onclick=()=>menu.close();
-  menu.addEventListener('close',()=>sequence++);
+  menu.addEventListener('close',()=>{sequence++;hideToast()});
   menu.addEventListener('click',e=>{
     if(e.target!==menu)return;
     const r=menu.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close();
   });
   $('[data-link]').onclick=async()=>{
-    const url=payload.url;
+    const url=payload.url,run=sequence;
     try{await navigator.clipboard.writeText(url)}
-    catch{window.prompt('Copy link',url);return}
-    feedback.textContent='Link copied';
+    catch{
+      if(menu.open&&run===sequence){hideToast();window.prompt('Copy link',url)}
+      return;
+    }
+    if(!menu.open||run!==sequence)return;
+    if(!toast){feedback.textContent='Link copied';return}
+    clearTimeout(toastTimer);
+    toast.classList.add('visible');
+    toastTimer=setTimeout(hideToast,2200);
   };
   native.onclick=async()=>{
     try{await navigator.share(payload);menu.close()}

@@ -30,6 +30,23 @@
 #share-menu .card-preview[data-tone=dark]::after { border-color:#ffffff38 }
 #share-menu picture { display:block }
 #share-menu picture img { display:block; width:100%; height:auto }
+.share-toast {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; width: max-content; padding: 10px 16px 10px 12px;
+  border-radius: 24px; background: var(--text); color: var(--page);
+  box-shadow: 0 2px 6px #0002, 0 8px 24px #0002, inset 0 0 0 1px #80808030;
+  font: var(--folio-caption); font-weight: 500;
+  pointer-events: none; visibility: hidden; opacity: 0;
+}
+.share-toast svg { width: 18px; height: 18px; border-radius: 50%; background: var(--page); color: var(--text) }
+.share-toast.visible { visibility: visible; opacity: 1 }
+@media (prefers-reduced-motion: no-preference) {
+  .share-toast {
+    transform: translate(-50%, 6px);
+    transition: opacity .16s, transform .2s var(--ease), visibility 0s .2s;
+  }
+  .share-toast.visible { transform: translate(-50%, 0); transition-delay: 0s }
+}
 .share-actions { display: flex; justify-content: space-evenly; margin: 22px -10px 0 }
 .share-actions > * {
   flex: 1; width: auto; height: auto; background: none; display: grid; justify-items: center; gap: 7px;
