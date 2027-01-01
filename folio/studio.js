@@ -213,10 +213,18 @@
       track.append(mark);
       return mark;
     });
-    function draw(x){
+    function draw(x,draggingRuler=false){
       const direction=x>=pos?1:-1;
+      const previous=Math.round(pos);
       pos=bound(x);
-      const next=normalize(Math.round(pos));
+      const angle=Math.round(pos);
+      if(draggingRuler){
+        // Count marks in (from, to] along the direction of travel, before
+        // wrapping at 360°. One pointer or glide frame can cross several.
+        const marks=Math.floor(direction*angle/unit)-Math.floor(direction*previous/unit);
+        if(marks>0)sound('detent',marks);
+      }
+      const next=normalize(angle);
       ticks.forEach((mark,i)=>{
         const v=(Math.floor(pos/unit)+i-26)*unit;
         mark.hidden=v!==bound(v);
@@ -253,13 +261,13 @@
       velocity=0;
       editing=false;
     }
-    function settle(speed=0){
+    function settle(speed=0,draggingRuler=false){
       const start=pos,from=performance.now();
       const target=bound(Math.round(pos+Math.max(-110,Math.min(110,speed*95))/scale));
       const duration=140+Math.min(220,Math.abs(speed)*150);
       function glide(now){
         const t=Math.min(1,Math.max(0,(now-from)/duration));
-        draw(target+(start-target)*(1-t)**3);
+        draw(target+(start-target)*(1-t)**3,draggingRuler);
         if(t<1)frame=requestAnimationFrame(glide);
         else stop();
       }
@@ -286,7 +294,7 @@
         velocity=.4*velocity-.6*dx/Math.max(8,e.timeStamp-drag.time);
         drag.x=e.clientX;
         drag.time=e.timeStamp;
-        draw(pos+dx*drag.perPixel);
+        draw(pos+dx*drag.perPixel,!direct);
       };
       surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
         if(drag?.id!==e.pointerId)return;
@@ -299,7 +307,7 @@
             const box=track.getBoundingClientRect();
             draw(pos+(e.clientX-box.left-box.width/2)/scale);
           }
-          settle(released&&e.timeStamp-drag.time<80?velocity:0);
+          settle(released&&e.timeStamp-drag.time<80?velocity:0,released&&drag.moved);
         }
         drag=null;
       };

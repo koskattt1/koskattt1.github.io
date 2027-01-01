@@ -15,6 +15,17 @@
       {hz:3000, ms:4, gain:.042, noise:true, q:.9, atk:1}
     ],
     tick: [{hz:230, ms:49, gain:.048, atk:6}],
+    // Locked (mechError) — https://bencho.dev/sounds/mech-error
+    detent: [
+      {hz:430, ms:18, gain:.44, noise:true, filter:'bandpass', q:4, atk:1},
+      {hz:293.66, ms:71, gain:.066, atk:3},
+      {hz:810.5, ms:35, gain:.02, atk:3},
+      {hz:1585.8, ms:31, gain:.0066, atk:3},
+      {hz:698.46, ms:55, gain:.029, atk:3},
+      {hz:1927.75, ms:31, gain:.0087, atk:3},
+      {hz:3771.7, ms:31, gain:.0029, atk:3},
+      {hz:1830, ms:7, gain:.14, noise:true, filter:'bandpass', q:3, atk:1}
+    ],
     on: [
       {hz:900, ms:9, gain:.055, noise:true, q:.9, atk:1},
       {hz:330, to:660, glide:60, ms:82, gain:.021, atk:3},
@@ -44,6 +55,7 @@
 
   const key = 'ck.luma.sound';
   let enabled = true, context, noise, lastTick = -Infinity;
+  let detentBuffer, nextDetent = 0;
   function readPreference() {
     try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
     if (!enabled && context) release();
@@ -56,6 +68,7 @@
   function release() {
     context?.close().catch(() => {});
     context = noise = null;
+    nextDetent = 0;
   }
   function audioContext() {
     return context ??= new AudioContext({latencyHint:'interactive'});
@@ -86,9 +99,15 @@
   }
   // Warm up the device on the first press. Only a committed action makes a sound.
   document.addEventListener('pointerdown', e => {
-    if (context || !enabled || !e.isPrimary || e.button !== 0 || toggle.contains(e.target)) return;
-    if (!e.target.closest('button, luma-pet, input[type=range], .sync')) return;
-    try { audioContext(); } catch {}
+    if (!enabled || !e.isPrimary || e.button !== 0 || toggle.contains(e.target)) return;
+    if (!e.target.closest('button, luma-pet, input[type=range], .sync, .ruler')) return;
+    try {
+      const ctx = audioContext();
+      if (e.target.closest('.ruler')) {
+        if (ctx.state !== 'running') ctx.resume().catch(() => {});
+        detentBuffer ??= renderDetent(ctx.sampleRate);
+      }
+    } catch {}
   }, {passive:true});
   function layer(ctx, n, start) {
     const t = start + (n.at || 0) / 1000;
@@ -104,6 +123,7 @@
       source = ctx.createBufferSource();
       source.buffer = noise;
       const filter = ctx.createBiquadFilter();
+      filter.type = n.filter || 'lowpass';
       filter.frequency.value = n.hz;
       filter.Q.value = n.q;
       source.connect(filter).connect(gain);
@@ -122,7 +142,34 @@
     source.start(t);
     source.stop(end + .005);
   }
-  async function play(name) {
+  // Render the eight layers once so a fast turn costs just one short
+  // buffer source per mark, even while the 3D preview is moving.
+  async function renderDetent(rate) {
+    try {
+      const offline = new OfflineAudioContext(1, Math.ceil(.08 * rate), rate);
+      for (const note of cues.detent) layer(offline, note, 0);
+      return await offline.startRendering();
+    } catch {
+      return null;
+    }
+  }
+  function playDetents(ctx, buffer, count) {
+    const now = ctx.currentTime + .004;
+    const start = Math.max(now, nextDetent);
+    // Spread skipped marks over a short window without building a backlog.
+    const spacing = Math.min(.014, (now + .036 - start) / (count + 1));
+    const gain = ctx.createGain();
+    gain.gain.value = .64 * Math.sqrt(spacing / .014);
+    gain.connect(ctx.destination);
+    for (let i = 0; i < count; i++) {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(gain);
+      source.start(start + i * spacing);
+    }
+    nextDetent = start + count * spacing;
+  }
+  async function play(name, count = 1) {
     if (!enabled || document.hidden) return;
     const now = performance.now();
     if (name === 'tick') {
@@ -131,6 +178,13 @@
     }
     try {
       const ctx = audioContext();
+      if (name === 'detent') {
+        if (ctx.state !== 'running') return;
+        const buffer = await (detentBuffer ??= renderDetent(ctx.sampleRate));
+        if (buffer && ctx === context && !document.hidden && performance.now() - now < 80)
+          playDetents(ctx, buffer, count);
+        return;
+      }
       if (ctx.state !== 'running') await ctx.resume();
       // Ignore a late unlock after the user muted audio or left the page.
       if (ctx !== context || document.hidden || performance.now() - now > 300) return;
