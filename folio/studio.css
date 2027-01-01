@@ -179,6 +179,7 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;padding:0 var(
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(94px,1fr);gap:8px;
   margin:10px -5px -5px;padding:5px;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain
 }
+.presets{grid-auto-columns:minmax(88px,1fr)}
 .tile{min-width:0;position:relative}
 .pick{
   height:136px;width:100%;display:flex;flex-direction:column;border-radius:21px;
@@ -398,15 +399,11 @@ body[data-tone] dialog{
     margin:4px -5px -5px;padding:5px;
     max-height:calc(2 * var(--tile-height) + 16px);overscroll-behavior-y:contain
   }
-  .choices,.presets:not(:has(.tile:nth-child(7))){grid-template-columns:repeat(3,minmax(0,1fr))}
-  .presets:has(.tile:nth-child(7):last-child){grid-template-columns:repeat(12,minmax(0,1fr))}
-  .presets:has(.tile:nth-child(7):last-child) .tile{grid-column:span 3}
-  .presets:has(.tile:nth-child(7):last-child) .tile:nth-child(n+5){grid-column:span 4}
+  .choices{grid-template-columns:repeat(3,minmax(0,1fr))}
   .presets:has(.tile:nth-child(9)){max-height:calc(2.22 * var(--tile-height) + 16px)}
   .choices[data-part=Coat]{grid-template-columns:repeat(6,minmax(0,1fr))}
   .choices[data-part=Coat] .tile{grid-column:span 2}
   .choices[data-part=Coat] .tile:nth-child(n+4){grid-column:span 3}
-  .choices[data-part=Pattern]{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pick{height:var(--tile-height);padding:2px 4px 7px;gap:1px;font-size:12px;border-radius:17px}
   .pick img,.pick canvas,.eye-pair{height:calc(var(--tile-height) - 28px)}
   .pick i{height:36px;margin-block:calc((var(--tile-height) - 64px) / 2)}

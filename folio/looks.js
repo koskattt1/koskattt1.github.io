@@ -11,7 +11,7 @@
   const fields = {
     color:null,accent:null,material:5,length:[18,210],density:[35,100],frizz:175,
     thickness:[45,160],wind:[-100,100],locks:150,stitch:[55,190],relief:[20,155],
-    fuzz:200,shine:180,pattern:3,blend:100,frequency:[40,190],width:[76,116],
+    fuzz:200,shine:180,pattern:5,blend:100,frequency:[40,190],width:[76,116],
     height:[76,111],taper:[-30,35],square:100,ear:100,paws:[65,138],shape:5,
     iris:null,eyes:[60,142],gap:[73,130],tilt:[-35,35],eyeY:[-55,45],sparkle:170,
     lamp:null,orb:[68,128],power:180,angle:[-180,180],sceneTime:1439

@@ -13,7 +13,11 @@
     Moss:{color:'#8bba71',accent:'#245447',pattern:3,ear:90,height:92,shape:1,lamp:'#cdff7f'},
     Taro:{color:'#b49afc',accent:'#ff92c2',pattern:1,shape:5,material:1,lamp:'#ff77ab',eyes:119},
     Ink:{color:'#232743',accent:'#45528a',iris:'#f8fbff',shape:2,square:79,length:80,lamp:'#50d9ff'},
-    Pearl:{color:'#d9d9ef',accent:'#9bcbff',material:2,shape:1,shine:145,lamp:'#aa84ff',pattern:1}
+    Pearl:{color:'#d9d9ef',accent:'#9bcbff',material:2,shape:1,shine:145,lamp:'#aa84ff',pattern:1},
+    Panther:{color:'#25263d',accent:'#080713',pattern:4,blend:86,frequency:112,ear:100,width:102,
+      height:96,taper:-6,paws:114,length:74,shine:125,shape:1,eyes:120,gap:117,iris:'#ffc456',lamp:'#5aeed4',power:83},
+    Lion:{color:'#ffbf53',accent:'#b34416',pattern:5,blend:100,ear:100,width:103,height:96,taper:-8,
+      paws:119,length:146,locks:122,frizz:58,shape:1,eyes:106,gap:109,iris:'#2c1412',lamp:'#ff9226',power:88}
   };
   const colors = ['#ff8070','#ffbe72','#ffe687','#90d7ab','#b4d2ed','#ad96fb','#ff9abc','#f7f6ef','#242439'];
   const bodies = {
@@ -43,7 +47,7 @@
         ['tilt','Tilt',-35,35],['sparkle','Catchlight',0,170]]
     },
     Pattern:{
-      art:'pattern',choices:['Solid','Dip dye','Stripes','Spots'].map((name,pattern)=>[name,{pattern}]),
+      art:'pattern',choices:['Solid','Dip dye','Stripes','Spots','Panther','Lion'].map((name,pattern)=>[name,{pattern}]),
       fields:[['accent','Second color'],['blend','Strength',0,100],['frequency','Repeat',40,190]]
     },
     Orb:{

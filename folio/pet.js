@@ -63,7 +63,7 @@ function groom(density,full,mini=false){
         const dn=nx-(.107+.144*h)/rx*ny-sin(.45*h)*nz;
         nx=side*(.785*dn-.619*nz);
         nz=-.619*dn-.785*nz;
-      }else {
+      }else if(id<5){
         Y-=.09*Z;
         nz+=.09*ny;
       }
@@ -85,7 +85,7 @@ function groom(density,full,mini=false){
       const shag=.70+rand()*.41+.09*tuft+(rand()<.024?.78*rand():0);
       let tx=.20*k+.165*m+(rand()-.5)*.40+.23*X, ty=-.84-.14*n+(rand()-.5)*.24,tz=.24*n+.27*k+.64+(rand()-.5)*.36;
       if(isArm){tx-=.72*side;ty+=.48;tz-=.20}
-      if(id>2){tx+=side*.54;ty+=.51;tz+=.31;}
+      if(id>2&&id<5){tx+=side*.54;ty+=.51;tz+=.31;}
       if(id===0){
         // Part the fibres around the crown.
         tx+=.55*Math.tanh(5*(X-.14))+.11*sin(Y*19+X*9);
@@ -100,7 +100,7 @@ function groom(density,full,mini=false){
         ao-=.74*Math.exp(-near*10);
         ao-=.29*Math.exp(-((abs(X)-.38)**2+(Y+.767)**2+(Z-.48)**2)*9);
       }
-      if(id>2)ao*=.68+.32*max(0,nz*.93+nx*side*.32);
+      if(id>2&&id<5)ao*=.68+.32*max(0,nz*.93+nx*side*.32);
       if(isArm)ao*=.55+.45*max(0,nz+nx*side*.32+ny*.38);
       ao*=min(1,max(.21,(Y+1.02)*4.3));
       const v=rand(), speckle=.825+.36*v+.044*k+.053*n+.022*m+(rand()<.043?.32*rand():0);
@@ -117,7 +117,11 @@ function groom(density,full,mini=false){
     part(s===-1?3:4,18300,s*.370,-.786,.412,.268,.203,.342,2.36,.037);
   }
   for(const kind of [1,2,3]){data[o+15]=kind;o+=16}
-  return data.subarray(0,o);
+  // Keep the optional feline features last so ordinary looks skip them.
+  const bodyCount=o/16;
+  data[o+15]=4;o+=16;
+  for(const s of [-1,1])part(s===-1?5:6,6400,s*.645,.81,.19,.224,.232,.135,2.35,.033);
+  return {vertices:data.subarray(0,o),bodyCount};
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,blink=1,jump=0,bounce=0,tuck=0,light=1,orb,faceless=false}={}){
@@ -145,6 +149,11 @@ function pose({style,yaw=0,scene,size=920,coat=0,x=0,y=0,hx=x,hy=y,blink=1,jump=
     u[0]=span*max(1,c.width/110,1.+max(0,c.height-100)*.009+c.ear*.00055+(length-1.25)*.13);
     u[3]*=c.power/100*(scene?.glow??1);
     u[9]+=c.eyeY*.002;
+    if(c.pattern>=4){
+      // Keep the gaze clear of the nose, even while watching the orb.
+      u[8]*=.6;
+      u[9]=.347+(u[9]-.324)*.49;
+    }
     u.set([...base,1],12);
     u.set(base.map(v=>.36+v*.64),16);
     u[23]*=c.orb/100;
@@ -221,7 +230,8 @@ mat3 pawTurn(float side){
          mat3(1.,0.,0., 0.,c.y,s.y, 0.,-s.y,c.y);
 }
 vec3 sculpt(vec3 v,float id) {
-  if(id>2.5){
+  bool ear=id>4.5;
+  if(id>2.5&&!ear){
     float side=sign(v.x);
     v+=vec3(-side*.052,.105,.07)*u[15].y;
     // The foot opposite the weight-bearing side swings up and forward.
@@ -229,12 +239,18 @@ vec3 sculpt(vec3 v,float id) {
     v.x+=side*u[19].y;
   }
   if(u[9].w<.5)return v;
-  if(id<.5){
+  if(ear){
+    vec3 anchor=vec3(sign(v.x)*.46,.59,.16);
+    if(u[11].z==5.)v+=vec3(0.,.073,.13);
+    v=mix(anchor,v,u[13].z);
+    v.x*=1.-u[7].z*.8+u[7].w*.28;
+    v.y+=.12*u[7].w;
+  }else if(id<.5){
     float y=(v.y-.057)/.883;
     float x=v.x/.844;
     v.x*=1.-u[7].z*y+u[7].w*y*y*.46;
     v.y+=.28*u[7].w*y*x*x;
-    v.y+=u[13].z*.22*smoothstep(.3,.84,y)*smoothstep(.06,.54,abs(x));
+    if(u[11].z<4.)v.y+=u[13].z*.22*smoothstep(.3,.84,y)*smoothstep(.06,.54,abs(x));
   }else if(id>2.5){
     vec3 foot=vec3(sign(v.x)*.370,-.786,.412);
     v=foot+(v-foot)*u[13].w;
@@ -277,7 +293,48 @@ vec3 eye(float side) {
   float z=.738*pow(max(.0001,1.-dot(pow(r,vec2(2.52)),vec2(1.))),1./2.52);
   return vec3(q,z*(1.-.035*(q.y-.057)/.883)+.058);
 }
-vec3 patternColor(vec3 root,vec3 base,inout vec3 rim) {
+vec3 earLocal(vec3 p){
+  return p-vec3(sign(p.x)*.645,.81,.19);
+}
+vec3 muzzleCenter(){
+  return vec3(.64*u[2].x,.15,.821);
+}
+// The mane grows out around the face in rest space and follows the head as it turns.
+float maneAt(vec3 p){
+  vec2 q=vec2(p.x,(p.y-.19)*1.18);
+  float edge=.54+.035*sin(17.*q.x+sin(12.*q.y))+.022*sin(q.y*30.);
+  return smoothstep(-.59,-.21,p.y)*max(1.-smoothstep(.03,.51,p.z),smoothstep(edge-.055,edge+.04,length(q)));
+}
+vec3 patternColor(vec3 root,float id,vec3 base,inout vec3 rim) {
+  if(u[11].z>=4.){
+    bool lion=u[11].z==5.;
+    float strength=u[12].w;
+    if(id>4.5){
+      vec3 q=earLocal(root);
+      float inner=smoothstep(.09,.122,q.z);
+      base=mix(base,u[12].rgb,strength*(lion?.64:.35));
+      base=mix(base,lion?vec3(.58,.18,.08):vec3(.47,.30,.42),inner*.78);
+    }else if(lion){
+      if(id<.5){
+        float mane=maneAt(root);
+        base=mix(base,u[12].rgb,strength*mane);
+      }else if(id>2.5)base=mix(base,vec3(1.,.87,.65),.52);
+    }else{
+      // Broken rings on the body, with a clear patch around the eyes.
+      vec3 q=root*u[11].w;
+      float spots=sin(q.x*13.+.52*sin(q.z*19.))*cos(q.y*15.+.4*sin(q.x*23.))*sin(q.z*12.);
+      float clear=id<.5?smoothstep(.31,.58,length(root.xy-vec2(0.,.25)))+step(root.z,0.):1.;
+      float rosette=smoothstep(.25,.45,spots)*(1.-.78*smoothstep(.54,.72,spots));
+      base=mix(base,u[12].rgb,strength*rosette*min(clear,1.));
+    }
+    if(id<.5&&root.z>.5){
+      vec2 cheek=vec2(abs(root.x-muzzleCenter().x)-.11,root.y-.096);
+      float muzzle=1.-smoothstep(.104,.158,length(cheek));
+      base=mix(base,lion?vec3(1.,.89,.66):vec3(.32,.32,.46),muzzle*.94);
+    }
+    rim=.28+.72*base;
+    return base;
+  }
   if(u[11].z>.5){
     float wave=sin((root.y*14.+sin(root.x*7.+root.z*4.))*u[11].w);
     float spots=sin(root.x*13.*u[11].w)*cos(root.y*15.*u[11].w)*sin(root.z*9.*u[11].w);
@@ -308,6 +365,8 @@ void main() {
       p=rig(sculpt(ball,1.),.43);
       p.xy+=s*u[5].w*1.01;
       vUV*=1.01;
+    }else if(kind>3.5){
+      p=rig(sculpt(muzzleCenter(),0.),1.)+joint(vec3(s*vec2(.084,.062),0.),1.);
     }else{
       float side=kind<2.5?-1.:1.;
       vec3 e=eye(side);
@@ -341,15 +400,15 @@ void main() {
     turn=pawTurn(side);
     point=elbow+turn*(root-elbow);
   }
-  float w=id<.5?smoothstep(-.68,.112,root.y)*.65+.35:(arm?.43:.13);
+  float w=id<.5?smoothstep(-.68,.112,root.y)*.65+.35:(arm?.43:id>4.5?1.:.13);
   bool knit=u[11].y==4.;
   if(kind<-.5){
     vec3 loc=place(point,root,id,w,turn);
     gl_Position=project(loc);
-    float lift=clamp(arm?.535+(root.y+.30)*1.69:id>2.5?.57+(root.y+.78)*1.4:.602+.355*root.y-.177*root.x,.15,.93);
+    float lift=clamp(arm?.535+(root.y+.30)*1.69:id>4.5?.72:id>2.5?.57+(root.y+.78)*1.4:.602+.355*root.y-.177*root.x,.15,.93);
     vec3 dd=point-ball;
     vec3 rim=u[4].rgb;
-    vec3 skin=patternColor(root,u[3].rgb,rim);
+    vec3 skin=patternColor(root,id,u[3].rgb,rim);
     float glow=u[0].w*pow(mix(.102,1.4,circle*circle)/(.103+dot(dd,dd)),2.);
     vPaint=lift*skin*u[16].rgb+u[9].rgb*(glow*.25+u[15].z/(.13+dot(dd,dd)));
     if(u[11].y>1.5&&u[11].y<4.5){
@@ -361,6 +420,9 @@ void main() {
         q=root-vec3(side*.464,-.28,.758);
         float axis=dot(q,vec3(side*.785,.3,-.62));
         normal=q-axis*vec3(side*.62,.29,-.46);
+      }else if(id>4.5){
+        q=earLocal(root);
+        normal=q*vec3(1.,1.,2.65);
       }else if(id>2.5){
         q=root-vec3(side*.37,-.786,.412);
         normal=q*vec3(1.6,2.8,1.);
@@ -389,6 +451,8 @@ void main() {
           vec2 along=vec2(side*.85,.52);
           float across=dot(q.xy,vec2(-along.y,along.x));
           vUV=vec2(across*1.24,dot(q.xy,along)*1.17-.42*q.z);
+        }else if(id>4.5){
+          vUV=vec2(knitColumn(q,side*.645,.18),q.y);
         }else{
           vUV=vec2(knitColumn(q,side*.37,.265),.21*asin(clamp((q.y+.09*q.z)/.203,-1.,1.)));
         }
@@ -420,13 +484,20 @@ void main() {
     float bunch=u[14].w*min(1.,pile);
     vec3 flow=sin(58.*root+vec3(2.8,2.1,2.5)*sin(root.zxy*19.));
     d-=.012*bunch*(flow-i1.xyz*dot(flow,i1.xyz));
+    if(id<.5&&u[11].z==5.){
+      float mane=maneAt(root);
+      float locks=cos(round(18.*u[11].w)*atan(root.y-.19,root.x)+2.*root.z);
+      vec3 sweep=vec3(root.x,root.y-.37,root.z*.36);
+      d+=joint(sweep,w)*mane*(.073+.026*locks+.021*i3.y);
+      pile*=mix(.54,1.35,mane);
+    }
     if(id<.5&&root.z>.25){
       vec2 g=abs(root.xy-u[2].xy);
       g.x=abs(g.x-u[8].y);
       float mask=smoothstep(.065,.245,length(g));
       pile=mix(min(.75,pile),pile,mask*smoothstep(.22,.45,length(root-ball)));
     }
-    if(id>.5)pile=min(pile,1.65);
+    if(id>.5)pile=min(pile,id>4.5?.84:1.65);
   }
   d*=pile;
   float stub=max(0.,.020*min(1.,u[6].x)-length(d.xy));
@@ -448,7 +519,7 @@ void main() {
   vec3 sun=vec3(-.535,.776,.334);
   sun.xy=rot(u[13].y)*sun.xy;
   float light=dot(n,sun);
-  base=patternColor(root,base,rim);
+  base=patternColor(root,id,base,rim);
   float top=max(0.,dot(n,vec3(.11,.97,-.21)));
   float wrap=max(0.,light+.56)*.56;
   float edgeLit=pow(max(0.,1.-max(0.,n.z)),3.1);
@@ -545,7 +616,15 @@ void main(){
   float r2=dot(s,s);
   float coverage=1.;
   vec3 col;
-  if(vKind<1.5){
+  if(vKind>3.5){
+    // A rounded, triangular nose, inset in the short fur of the muzzle.
+    vec2 q=s*vec2(1.19-.37*s.y,1.14);
+    float r=length(q);
+    coverage=1.-smoothstep(.87,1.,r);
+    if(coverage<=0.)discard;
+    col=u[11].z==5.?vec3(.215,.09,.07):vec3(.036,.027,.059);
+    col+=vec3(.24,.205,.19)*exp(-8.*dot(q-vec2(-.24,.49),q-vec2(-.24,.49)));
+  }else if(vKind<1.5){
     if(r2>1.) discard;
     float z=sqrt(1.-r2);
     gl_FragDepth=gl_FragCoord.z-z*u[5].w*mix(.2,.085,u[19].z);
@@ -571,6 +650,10 @@ void main(){
     vec2 spec=s+vAxis.xy*(happy?.14:.32)-vec2(-.26,happy?.25:.52);
     vec3 bead=vec3(.033,.028,.052)+vec3(.14,.155,.20)*pow(max(0.,.40+.58*s.y-.22*s.x),2.);
     if(u[9].w>.5)bead+=u[10].rgb-vec3(.033,.028,.052);
+    if(u[11].z==4.&&u[8].z==1.){
+      float pupil=1.-smoothstep(.59,.68,length(s*vec2(1.65,.84)));
+      bead=mix(bead,vec3(.04,.029,.056),pupil);
+    }
     bead+=vec3(.82,.867,1.)*exp(-dot(spec,spec)*(happy?128.:62.))*u[10].w;
     bead+=vec3(1.,.672,.31)*max(0.,-s.y-.73)*u[0].w;
     col=mix(white,bead,u[3].a);
@@ -634,14 +717,14 @@ function webgl(canvas,size) {
   }
   const narrow=matchMedia('(pointer:coarse)').matches;
   const studio=canvas.getRootNode().host.hasAttribute('studio');
-  function mesh(data){
+  function mesh({vertices,bodyCount}){
     const vao=gl.createVertexArray();
     gl.bindVertexArray(vao);
     upload(new Float32Array([0,0,1,0,0,1,1,1,0,2,1,2]));
     attribute('aCorner',2,0,0,0);
-    upload(data);
+    upload(vertices);
     for(let j=0;j<4;j++)attribute('i'+j,4,64,16*j,1);
-    return {vao,count:data.length/16};
+    return {vao,bodyCount,count:vertices.length/16};
   }
   const solo=mesh(groom(studio?(narrow?.92:1.48):min(narrow?.58:1,max(.28,size/1150)),studio));
   let troupe;
@@ -650,7 +733,8 @@ function webgl(canvas,size) {
     setEyes(uniforms[34]);
     uniforms[60]=curved?.5:1;
     gl.uniform4fv(u,uniforms);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,curved?6:4,model.count);
+    const count=uniforms[46]<4?model.bodyCount:uniforms[54]>0?model.count:model.bodyCount+1;
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,curved?6:4,count);
   }
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
