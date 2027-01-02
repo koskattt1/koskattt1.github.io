@@ -4,6 +4,8 @@
     const cards = rail ? Array.from(rail.querySelectorAll('[data-project]')) : [];
     if (!cards.length) return () => {};
 
+    const requested = new URLSearchParams(location.search).get('project');
+    const initial = Math.max(0, cards.findIndex(card => card.dataset.project === requested));
     const dots = Array.from(document.querySelectorAll('[data-work-dot]'));
     const titles = document.querySelectorAll('.titles h3');
     // Native scrolling and a single scale move the caption and cover as one layer.
@@ -43,7 +45,7 @@
     const positions = [];
 
     let points = [], inset = 0, current = -1, drag = null, dragged = false;
-    let animation = 0, shiftUntil = 0, destination = null, lastLeft = null;
+    let animation = 0, shiftUntil = 0, destination = null, lastLeft = null, autoplay = false;
     let lastMotion = 0, gaze = 0;
     const originalSnap = rail.style.scrollSnapType;
     const originalBehavior = rail.style.scrollBehavior;
@@ -96,6 +98,10 @@
         }
       });
       if (i === current) return;
+      // One soft detent at the chosen card. Skip intermediate cards and the automatic tour.
+      if (current >= 0 && !autoplay && (destination === null || destination === i)) {
+        window.portfolioSound?.('slide');
+      }
       current = i;
       rail.dataset.index = String(i);
       cards.forEach((card, n) => card.toggleAttribute('data-current', n === i));
@@ -110,6 +116,7 @@
       cancelAnimationFrame(animation);
       animation = 0;
       destination = null;
+      autoplay = false;
       rail.style.scrollSnapType = originalSnap;
       rail.style.scrollBehavior = originalBehavior;
     }
@@ -143,7 +150,7 @@
       lastLeft = null;
       if (!drag) {
         restoreSnap();
-        rail.scrollLeft = points[count + Math.max(current, 0)];
+        rail.scrollLeft = points[count + (current < 0 ? initial : current)];
       }
       sync();
     }
@@ -157,8 +164,9 @@
       return 1 - (1 - u) ** 3;
     }
 
-    function go(i, velocity = null) {
+    function go(i, velocity = null, automatic = false) {
       cancelAnimationFrame(animation);
+      autoplay = automatic;
       destination = wrap(i);
       const start = rail.scrollLeft;
       const target = points.reduce((best, x, j) =>
@@ -216,6 +224,7 @@
       go(i);
     }
     listen(rail, 'keydown', key);
+    listen(rail, 'work-advance', () => go(current + 1, null, true));
     dots.forEach((dot, i) => {
       listen(dot, 'click', () => go(i));
       listen(dot, 'keydown', key);

@@ -1151,7 +1151,10 @@ class LumaPet extends HTMLElement {
       host.appearance=look || null;
       const label=name || (look?'Luma':id[0].toUpperCase()+id.slice(1));
       host.setAttribute('aria-label',`Switch Luma. ${label}, ${index+1} of ${choices.length}`);
-      host.title=name ? name+' · Switch Luma' : 'Switch Luma';
+      host.lookId=id;
+      if(host.savedLooks.length>1)host.removeAttribute('title');
+      else host.title=name ? name+' · Switch Luma' : 'Switch Luma';
+      host.dispatchEvent(new Event('lookchange'));
       host.setAttribute('coat',look?'frost':id);
     }
     if(!studio){
@@ -1159,6 +1162,7 @@ class LumaPet extends HTMLElement {
       const {received,name}=window.LumaShare;
       function loadLooks(openGift=false){
         const saved=library.read();
+        host.savedLooks=saved.items;
         choices=[...saved.items,...coatCycle.map(id=>({id}))];
         let active=saved.current;
         // A gift is available on this link without changing the local collection.
@@ -1199,7 +1203,9 @@ class LumaPet extends HTMLElement {
       repeatBlink=twice;
       nextBlink=now+(twice?285:3100+Math.random()*3400);
     }
-    let lastX=null,lastY=null,glance=null,returnTimer=0;
+    const rail=studio?null:document.querySelector('[data-work-rail]');
+    let lastX=null,lastY=null,glance=0,returnTimer=0;
+    let projectsVisible=false,watching=false,pointerTimer=0;
     const visible=()=>inView&&!document.hidden&&host.isConnected;
     const wake=()=>{
       if(frame||!visible())return;
@@ -1318,7 +1324,7 @@ class LumaPet extends HTMLElement {
       if(!game && !host.currentMove && !gentle && now>=nextPlay){
         nextPlay=now+idleDelay;
         // Keep throws in frame when Studio turns Luma away from the camera.
-        if(!held && !host.leap && glance===null && cos(p.yaw)>.94 &&
+        if(!held && !host.leap && !watching && cos(p.yaw)>.94 &&
           host.dataset.renderer==='webgl2' && !document.querySelector('dialog[open]')){
           beginMove(games[gameIndex++%games.length],now,false);
         }
@@ -1340,11 +1346,11 @@ class LumaPet extends HTMLElement {
       }
       p.orb=orb;
       if(!orb&&!gentle&&now>=nextLook){
-        if(idleTarget||glance!==null||now-springStart<700)restEyes();
+        if(idleTarget||watching||now-springStart<700)restEyes();
         else lookAround(now,Math.random()<.42);
       }
-      const x=orb?tx+(orb.gazeX-tx)*orb.gaze:idleTarget?.x??tx;
-      const y=orb?ty+(orb.gazeY-ty)*orb.gaze:idleTarget?.y??ty;
+      const x=pursuit?tx:orb?tx+(orb.gazeX-tx)*orb.gaze:idleTarget?.x??tx;
+      const y=pursuit?ty:orb?ty+(orb.gazeY-ty)*orb.gaze:idleTarget?.y??ty;
       const head=gentle?0:.74;
       if(gentle){
         p.x=x;p.y=y;
@@ -1409,17 +1415,24 @@ class LumaPet extends HTMLElement {
       if(orb||leap||moving||pulse<1||(!gentle&&b<166)||t<(gentle?250:670))wake();
       else if(!gentle)nap=setTimeout(wake,max(1,min(nextBlink,nextLook,nextPlay)-now));
     }
+    let pursuit=null;
+    if(studio)this.watchPoint=point=>{
+      pursuit=point;
+      updateTarget();
+    };
     function updateTarget(){
       restEyes();
+      watching=projectsVisible && !pointerTimer && !host.leap && !host.closest('.docked');
       if(host.leap?.gaze&&!low.matches){
         tx=0;ty=host.leap.gaze;
-      }else if(glance!==null&&!low.matches){
-        tx=.78*glance;ty=sqrt(.94-tx*tx);
-      }else if(lastX===null){tx=ty=0;}
+      }else if(watching){
+        tx=low.matches?0:.78*glance;ty=sqrt(.94-tx*tx);
+      }else if(!pursuit&&lastX===null){tx=ty=0;}
       else{
         const r=host.getBoundingClientRect();
         const scale=max(r.width*.407,155);
-        const x=(lastX-r.left-r.width*.5)/scale, y=(lastY-r.top-r.height*.412)/scale;
+        const x=((pursuit?.x??lastX)-r.left-r.width*.5)/scale;
+        const y=((pursuit?.y??lastY)-r.top-r.height*.412)/scale;
         const distance=hypot(x,y);
         const reach=.95*Math.tanh(distance)/max(distance,.0001);
         tx=x*reach;ty=y*reach;
@@ -1428,12 +1441,24 @@ class LumaPet extends HTMLElement {
     }
     function track(e){
       if(!e.isPrimary&&e.isPrimary!==undefined)return;
+      // Only real movement buys the pointer attention, not scroll or a stationary click.
+      if(rail && e.type==='pointermove'){
+        if(e.clientX===lastX && e.clientY===lastY)return;
+        clearTimeout(pointerTimer);
+        pointerTimer=setTimeout(()=>{
+          pointerTimer=0;
+          if(projectsVisible)updateTarget();
+        },700);
+      }
       activity();
       if(e.type==='pointerdown')held=true;
       clearTimeout(release);
       lastX=e.clientX;lastY=e.clientY;updateTarget();
     }
-    function forgetPointer(){clearTimeout(release);lastX=lastY=null;updateTarget();}
+    function forgetPointer(){
+      clearTimeout(release);clearTimeout(pointerTimer);pointerTimer=0;
+      lastX=lastY=null;updateTarget();
+    }
     function reset(){held=false;activity();forgetPointer();}
     function lift(e){held=false;activity();if(e.pointerType!=='mouse')release=setTimeout(forgetPointer,1000);}
     function changeLook(){
@@ -1447,6 +1472,7 @@ class LumaPet extends HTMLElement {
       activity();
       queuedSteps=0;
       pendingSteps=studio?0:steps;
+      if(pendingSteps)window.portfolioSound?.('luma');
       restEyes();repeatBlink=false;
       springStart=now;
       blinkStart=now-18;
@@ -1454,6 +1480,10 @@ class LumaPet extends HTMLElement {
       if(low.matches&&pendingSteps)changeLook();
       wake();
     }
+    if(!studio)this.selectLook=id=>{
+      const index=choices.findIndex(item=>item.id===id);
+      if(index>=0 && index!==current)startJump(clock(),(index-current+choices.length)%choices.length);
+    };
     this.boop=()=>startJump(clock(),0);
     function activate(){
       const now=clock();
@@ -1480,7 +1510,7 @@ class LumaPet extends HTMLElement {
       engine.render({...p,scene,yaw:(rotation||0)*Math.PI/180,style,orb:null,x:0,y:0,hx:0,hy:0,blink:1,jump:0,bounce:0,tuck:0,light:1});
     }
     // Reuse the stage for saved tiles, with consistent light and no extra GL contexts.
-    if(studio)this.drawPreview=(look,target)=>{
+    this.drawPreview=(look,target)=>{
       still(look,window.LumaThemes.sceneAt(840),0);
       target.getContext('2d').drawImage(host.surface,0,0,target.width,target.height);
       paint();
@@ -1491,21 +1521,26 @@ class LumaPet extends HTMLElement {
       paint();
       return url;
     };
-    const rail=document.querySelector('[data-work-rail]');
-    function resumeTracking(){
+    function resetGlance(){
       clearTimeout(returnTimer);
-      glance=null;
+      glance=0;
       updateTarget();
     }
+    if(rail)on(rail,'work-visibility',e=>{
+      if(projectsVisible===e.detail)return;
+      projectsVisible=e.detail;
+      activity();
+      resetGlance();
+    });
     if(rail)on(rail,'work-gaze',e=>{
-      if(low.matches)return;
+      if(!watching||low.matches)return;
       activity();
       glance=e.detail;
       clearTimeout(returnTimer);
-      returnTimer=setTimeout(resumeTracking,260);
+      returnTimer=setTimeout(resetGlance,260);
       updateTarget();
     });
-    cleaners.push(()=>clearTimeout(returnTimer));
+    cleaners.push(()=>{clearTimeout(returnTimer);clearTimeout(pointerTimer);});
     on(window,'pointermove',track);on(window,'pointerdown',track);
     on(window,'pointerup',lift);on(window,'pointercancel',reset);
     on(document.documentElement,'pointerleave',reset);
@@ -1517,7 +1552,7 @@ class LumaPet extends HTMLElement {
     on(window,'resize',resize);
     on(host,'click',activate);
     on(host,'keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))activate();});
-    on(low,'change',()=>{host.playMove?.(null);activity();resumeTracking();});
+    on(low,'change',()=>{host.playMove?.(null);activity();resetGlance();});
     function vis(){
       clearTimeout(nap);cancelAnimationFrame(frame);frame=0;
       if(host.currentMove)selectMove(null);
@@ -1537,7 +1572,7 @@ class LumaPet extends HTMLElement {
       for(const fn of cleaners)fn();
       cancelAnimationFrame(frame);clearTimeout(nap);clearTimeout(release);
       if(engine)engine.destroy();
-      this.drawPreview=this.playMove=this.refresh=this.snapshot=this.repaint=this.boop=this.detach=null;
+      this.watchPoint=this.selectLook=this.drawPreview=this.playMove=this.refresh=this.snapshot=this.repaint=this.boop=this.detach=null;
     };
     resize();
   }

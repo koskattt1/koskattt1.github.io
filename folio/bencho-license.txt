@@ -1,5 +1,17 @@
 One-time code (https://bencho.dev/blocks/one-time-code)
+Eye tracker (https://bencho.dev/blocks/eye-tracker)
+Portfolio preview controls:
+Simple player (https://bencho.dev/blocks/simple-player)
+Step player (https://bencho.dev/blocks/step-player)
+Avatar group (https://bencho.dev/blocks/avatar-group)
+Card fan (https://bencho.dev/blocks/card-fan)
+Copy field (https://bencho.dev/blocks/copy-field)
+Text rise (https://bencho.dev/blocks/text-rise)
 Luma Studio interaction adaptations:
+Palette (https://bencho.dev/blocks/palette)
+Dust delete (https://bencho.dev/blocks/dust-delete)
+Genie (https://bencho.dev/blocks/genie)
+Time scrubber (https://bencho.dev/blocks/time-scrubber)
 Liquid tooltip (https://bencho.dev/blocks/glide-tip)
 Drip slider (https://bencho.dev/blocks/drip-slider)
 Liquid toggle (https://bencho.dev/blocks/liq-toggle)
@@ -27,3 +39,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+Playground also integrates adaptations of these Bencho Pro blocks.
+Their separate licence applies (https://bencho.dev/licence#pro).
+Coin (https://bencho.dev/blocks/coin)
+Route covered (https://bencho.dev/blocks/route-covered)
+Pattern lock (https://bencho.dev/blocks/pattern-lock)
+Drip slider (https://bencho.dev/blocks/drip-slider)
+Voice recording (https://bencho.dev/blocks/goo-record)
+Glyph button (https://bencho.dev/blocks/glyph-button)

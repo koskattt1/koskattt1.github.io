@@ -3,6 +3,9 @@
   const root = document.documentElement;
   const blog = $('.blog-cover');
   const pet = $('luma-pet');
+  $('#telegram-code').addEventListener('toggle',e=>{
+    window.portfolioSound?.(e.newState==='open'?'open':'close');
+  });
   function syncTheme() {
     const suffix = root.dataset.theme === 'dark' ? '-dark' : '';
     blog.querySelector('source').srcset = '/folio/blog-mobile' + suffix + '.webp';
@@ -112,13 +115,13 @@
   const email = $('#email').textContent;
   const message = $('.notice');
   let noticeTimer;
-  function notify(text) {
+  function report(text) {
+    LumaShare.copied($('#copy'),$('#email'));
     clearTimeout(noticeTimer);
     message.textContent = text;
-    message.classList.add('visible');
-    noticeTimer = setTimeout(() => message.classList.remove('visible'),2200);
+    noticeTimer = setTimeout(() => message.textContent='',1800);
   }
-  async function copy(text, success, report = notify) {
+  async function copy(text, success) {
     try { await navigator.clipboard.writeText(text); report(success); return; } catch {}
     const active = document.activeElement;
     const field = document.createElement('textarea');
@@ -138,6 +141,10 @@
   const headerSize = pet.offsetWidth;
   let atContacts, flight = null, jumpFrame = 0, lastDockY;
 
+  const arrival = [$('.contact-body > p'), $('.contact-telegram')];
+  function clearArrival() {
+    for (const element of arrival) element.getAnimations().filter(a=>a.id==='arrival').forEach(a=>a.cancel());
+  }
   function anchorPet() {
     slot.classList.toggle('docked', atContacts);
     pet.classList.remove('in-flight');
@@ -145,6 +152,7 @@
   }
 
   function settlePet() {
+    slot.classList.remove('arriving');
     flight = pet.leap = null;
     anchorPet();
     pet.refresh?.();
@@ -153,6 +161,8 @@
   function jumpTo(contacts, rect, now) {
     const initial = atContacts === undefined;
     atContacts = contacts;
+    clearArrival();
+    slot.classList.remove('arriving');
     if (initial || reducedMotion.matches || document.hidden) return settlePet();
 
     // A reversal starts at the currently displayed position, even mid-jump.
@@ -174,7 +184,9 @@
     };
     slot.classList.remove('docked');
     pet.classList.add('in-flight');
-    if (contacts) window.lumaLanding?.prepare();
+    if (contacts) {
+      slot.classList.add('arriving');
+    }
     pet.leap = {gaze:contacts ? .72 : -.65, tuck:0, stretch:0};
     pet.refresh?.();
   }
@@ -199,7 +211,13 @@
       if (!f.landed) {
         f.landed = true;
         anchorPet();
-        if (atContacts) window.lumaLanding?.play();
+        if (atContacts) {
+          window.portfolioSound?.('landing');
+          slot.classList.remove('arriving');
+          arrival.forEach((element,i)=>element.animate([
+            {opacity:0,transform:'translateY(9px)'}, {opacity:1,transform:'translateY(0)'}
+          ],{id:'arrival',duration:340,delay:i*75,fill:'backwards',easing:'cubic-bezier(.18,.72,.25,1)'}));
+        }
         leap.gaze = leap.tuck = 0;
         pet.refresh?.();
       }
@@ -263,6 +281,7 @@
   function change(next) {
     const screens = groups[project].children;
     page = (next + screens.length) % screens.length;
+    if (dialog.open) window.portfolioSound?.('slide');
     const img = screens[page].cloneNode();
     img.draggable = false;
     shot.replaceChildren(img);
@@ -309,6 +328,7 @@
     }
   });
   dialog.addEventListener('close',()=>{
+    window.portfolioSound?.('close');
     if (document.activeElement === document.body && trigger?.hasAttribute('data-current')) trigger.focus({preventScroll:true});
   });
   let touch;
@@ -339,4 +359,99 @@
   }
   document.addEventListener('visibilitychange',tick);
   tick();
+})();
+
+// Keep one live renderer. Saved neighbours use stills rendered only on demand.
+(() => {
+  const pet=document.querySelector('luma-pet');
+  const slot=pet.parentElement;
+  const group=document.createElement('div');
+  group.className='luma-group';
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label','Saved Lumas');
+  group.hidden=true;
+  pet.after(group);
+  const name=document.createElement('span');
+  name.className='luma-tip';
+  name.hidden=true;
+  name.setAttribute('aria-hidden','true');
+  document.body.append(name);
+  let timer;
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting && entry.target.isConnected){
+      const canvas=entry.target;
+      observer.unobserve(canvas);
+      if(pet.dataset.renderer==='webgl2')pet.drawPreview(canvas.look,canvas);
+    }
+  });
+  function close(){
+    clearTimeout(timer);
+    observer.disconnect();
+    group.hidden=name.hidden=true;
+    group.replaceChildren();
+  }
+  function leave(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      if(!group.matches(':focus-within,:hover')&&!pet.matches(':hover,:focus-visible'))close();
+    },180);
+  }
+  function label(button){
+    const rect=button.getBoundingClientRect();
+    name.textContent=button.getAttribute('aria-label');
+    name.hidden=false;
+    const margin=name.offsetWidth/2+6;
+    name.style.left=Math.max(margin,Math.min(innerWidth-margin,rect.left+rect.width/2))+'px';
+    name.style.top=rect.bottom+'px';
+  }
+  function open(){
+    clearTimeout(timer);
+    if(!group.hidden || slot.matches('.docked,.arriving') || pet.classList.contains('in-flight') ||
+        pet.dataset.renderer!=='webgl2' || document.querySelector('dialog[open]'))return;
+    const items=pet.savedLooks;
+    if(!items||items.length<2)return;
+    const others=items.filter(item=>item.id!==pet.lookId);
+    const split=Math.floor(others.length/2);
+    const below=Math.ceil(others.length/2)*49+112>innerWidth/2;
+    group.classList.toggle('below',below);
+    group.style.marginLeft=below?'':-(split*49+37)+'px';
+    others.forEach((item,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-label',item.name||'Luma '+(items.length-items.indexOf(item)));
+      if(!below&&i===split)button.style.marginLeft='74px';
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=104;
+      canvas.look=item.look;
+      button.append(canvas);
+      button.onpointerenter=button.onfocus=()=>label(button);
+      button.onpointerleave=button.onblur=()=>name.hidden=true;
+      button.onclick=()=>{
+        if(button.matches(':focus-visible'))pet.focus({preventScroll:true});
+        close();
+        pet.selectLook(item.id);
+      };
+      group.append(button);
+      observer.observe(canvas);
+    });
+    group.hidden=false;
+  }
+  pet.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')open()});
+  pet.addEventListener('focus',()=>{if(pet.matches(':focus-visible'))open()});
+  pet.addEventListener('lookchange',()=>{
+    const visible=!group.hidden;
+    close();
+    if(visible && pet.matches(':hover,:focus-visible'))open();
+  });
+  for(const el of [pet,group]){
+    el.addEventListener('pointerleave',leave);
+    el.addEventListener('focusout',leave);
+    el.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){pet.focus({preventScroll:true});close()}
+    });
+  }
+  group.onpointerenter=()=>clearTimeout(timer);
+  group.onscroll=()=>name.hidden=true;
+  window.addEventListener('scroll',close,{passive:true});
+  window.addEventListener('resize',close);
 })();

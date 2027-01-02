@@ -69,13 +69,17 @@ nav {
 }
 nav a { display: flex; height: 36px; align-items: center; font: var(--folio-action) }
 nav img { transition: transform .18s var(--ease) }
-.theme, .share {
+.mast button {
   display:grid; place-items:center; position:absolute; top:14px; width:44px; height:44px;
   color:var(--ink); border-radius:50%;
 }
 .theme { left:14px }
+#home-sound { left:58px }
+#home-sound svg { width:20px; height:20px }
+#home-sound[aria-pressed=true] svg:last-child,
+#home-sound[aria-pressed=false] svg:first-child { display:none }
 .share { right:14px }
-.theme svg, .share svg {
+.mast button svg {
   width:21px; height:21px; opacity:.62;
   transition:opacity .18s ease, transform .32s var(--ease);
 }
@@ -162,7 +166,7 @@ h3 strong, .project-caption strong { font-weight: 500; color: var(--ink) }
   --left: 278; --right: 278; --top: 114; --corner: 126;
   --sky: #4a3756; --base: #211c29;
 }
-[data-project] img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block }
+[data-project] :is(img,video) { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block }
 [data-current] .project-art { scale: 1 }
 [data-project]:nth-child(2) .cover { --sky: #394964; --base: #191e2c }
 [data-project]:nth-child(n+3) .cover {
@@ -171,7 +175,7 @@ h3 strong, .project-caption strong { font-weight: 500; color: var(--ink) }
 }
 [data-project] .cover.quiz-studio { --sky: #544576; --base: #241f36 }
 @container (aspect-ratio < 4/5) {
-  .quiz-studio img { object-position: 77% top }
+  .quiz-studio :is(img,video) { object-position: 77% top }
 }
 [data-project] .cover.blog-cover {
   --left: 0; --right: 0; --top: 0; --corner: 0;
@@ -179,20 +183,20 @@ h3 strong, .project-caption strong { font-weight: 500; color: var(--ink) }
   background: var(--sky);
 }
 :root[data-theme="dark"] .cover.blog-cover { --sky: #433c50; --base: #25222e }
-:root[data-theme="dark"] [data-project] .blog-cover img { clip-path: none }
-.blog-cover img { object-position: 50% 28% }
+:root[data-theme="dark"] [data-project] .blog-cover :is(img,video) { clip-path: none }
+.blog-cover :is(img,video) { object-position: 50% 28% }
 :root[data-theme="dark"] .cover { background: linear-gradient(var(--sky),var(--base)) }
-:root[data-theme="dark"] .cover img {
+:root[data-theme="dark"] .cover :is(img,video) {
   --px: max(100cqw / 1280, 100cqh / 1240);
   --crop: calc(50cqw - 640 * var(--px));
   --r: calc(var(--corner) * var(--px));
   clip-path: inset(calc(var(--top) * var(--px)) calc(var(--crop) + var(--right) * var(--px))
     -50% calc(var(--crop) + var(--left) * var(--px)) round var(--r) var(--r) 0 0);
 }
-:root[data-theme="dark"] [data-project]:nth-child(n+3) img {
+:root[data-theme="dark"] [data-project]:nth-child(n+3) :is(img,video) {
   clip-path: inset(calc(var(--top) * var(--px)) -50% -50% calc(var(--crop) + var(--left) * var(--px)) round var(--r) 0 0 0);
 }
-:root[data-theme="dark"] [data-project]:nth-child(n+3) img {
+:root[data-theme="dark"] [data-project]:nth-child(n+3) :is(img,video) {
   filter: brightness(.87);
 }
 [data-project]:active { opacity: 1 }
@@ -204,21 +208,21 @@ h3 strong, .project-caption strong { font-weight: 500; color: var(--ink) }
 .start { left: 0 }
 .end { right: 0; transform: scaleX(-1) }
 .steps { display: flex; justify-content: center; margin-top: 6px }
-.steps button {
+[data-work-dot] {
   --active: 0;
   position: relative;
-  width: calc(44px + 20px * var(--active));
+  width: calc(30px + 60px * var(--active));
   height: 44px;
-  border-radius: 12px;
+  border-radius: 14px;
 }
-.steps button::after {
+[data-work-dot]::after {
   content: "";
   position: absolute;
-  inset: 20px 4px;
-  border-radius: 4px;
+  inset: 18px 11px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--text) calc(100% * var(--active)), var(--dim));
 }
-.steps button[aria-current] { --active: 1 }
+[data-work-dot][aria-current] { --active: 1 }
 #contacts { margin-top: var(--block); padding-bottom: max(36px,env(safe-area-inset-bottom)) }
 .contact-body {
   display:grid; justify-items:center; text-align:center;
@@ -259,8 +263,7 @@ h3 strong, .project-caption strong { font-weight: 500; color: var(--ink) }
   .contact-body p { font:var(--folio-label); max-width:28ch; margin-top:12px }
   .contact-actions { margin-top:22px }
 }
-.notice { position: fixed; z-index: 10; bottom: 24px; left: 50%; transform: translate(-50%,6px); background: var(--text); color: var(--page); border-radius: 24px; padding: 9px 16px; max-width: 95%; width: max-content; opacity: 0; pointer-events: none; transition: opacity .18s,transform .18s }
-.notice.visible { transform: translate(-50%,0); opacity: 1 }
+.notice { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 html:has(dialog[open]) { overflow: hidden }
 dialog { --offset: 142px; width: min(1120px, 96vw); max-width: none; max-height: 98vh; max-height: 98dvh; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible }
 #viewer::backdrop { background: rgba(12,12,15,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px) }
@@ -281,13 +284,13 @@ dialog.mobile .shot img { width: auto; height: auto; max-height: calc(100vh - va
   #email:hover, #copy:hover svg, .back:hover svg { color: var(--ink) }
   .contact-chat:hover svg { transform: translate(2px,-2px) }
   .back:hover svg { transform: translateY(-2px) }
-  .steps button:not([aria-current]):hover::after { background: var(--secondary) }
+  [data-work-dot]:not([aria-current]):hover::after { background: var(--secondary) }
   [data-current]:hover img { opacity: .975 }
   dialog button:hover { background: #ffffff28 }
 }
 @media (max-width: 735px) {
   :root { --gap: 22px; --radius: 24px; --block: 56px; --gutters: 56px }
-  .theme { left: 6px } .share { right: 6px }
+  .theme { left: 6px } #home-sound { left: 50px } .share { right: 6px }
   .steps { margin-top: 4px }
 
 }
@@ -315,3 +318,32 @@ dialog.mobile .shot img { width: auto; height: auto; max-height: calc(100vh - va
 }
 
 .footer-links { margin-top: calc(var(--block) / 2); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+@media (max-width: 460px) {
+  .footer-links .back { font: var(--folio-caption); gap: 2px }
+  .footer-links .back:first-child { font-size: 0; gap: 0; width: 36px }
+  .footer-links .back:first-child svg { width: 18px; height: 18px }
+}
+
+.contact-body:has(.arriving) > p, .contact-body:has(.arriving) .contact-telegram { opacity:0 }
+.luma-group:not([hidden]) {
+  display:flex; position:fixed; top:10px; left:50%; z-index:3;
+  font:var(--folio-label); letter-spacing:normal;
+}
+.luma-group.below {
+  top:64px; translate:-50%; max-width:calc(100vw - 32px); width:max-content;
+  padding:6px 12px; border-radius:36px; overflow-x:auto; background:var(--fog);
+  box-shadow:0 3px 18px #0001; scrollbar-width:none;
+}
+.luma-group button { width:49px; height:54px; flex:none; border-radius:50%; display:grid; place-items:center }
+.luma-group canvas { width:52px; height:52px; pointer-events:none }
+.luma-tip {
+  position:fixed; z-index:5; translate:-50%; pointer-events:none; padding:5px 10px;
+  color:var(--page); background:var(--text); border-radius:14px; font:var(--folio-caption);
+  max-width:70vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .luma-group button { animation: show-lumas .25s var(--ease) }
+  .luma-group canvas { transition:transform .28s cubic-bezier(.2,.9,.3,1.45) }
+  .luma-group button:is(:hover,:focus-visible) canvas { transform:translateY(-5px) scale(1.09) }
+}
+@keyframes show-lumas { from { transform:translateY(5px) scale(.72); opacity:0 } }

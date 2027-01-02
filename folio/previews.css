@@ -1,0 +1,20 @@
+.demo-film { position:absolute; inset:0; opacity:0 }
+.demo-film.ready { opacity:1 }
+.demo-play {
+  width: 40px; height: 44px; display: grid; place-items: center; border-radius: 16px;
+}
+.demo-play svg { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round }
+.demo-step { position: relative; display: flex }
+.demo-step button::after { background: var(--dim) }
+.demo-step:has(input) button::after {
+  background: linear-gradient(to right, var(--text) var(--played), var(--dim) var(--played));
+}
+.demo-step input {
+  position: absolute; inset: 0 5px; margin: 0; height: 100%; width: calc(100% - 10px);
+  cursor: ew-resize; opacity: 0; touch-action: pan-y;
+}
+.demo-step:has(:focus-visible) { outline: 2px solid currentColor; border-radius: 10px }
+@media (prefers-reduced-motion: no-preference) {
+  .demo-play { transition: opacity .18s }
+  .demo-play path { transition: d .22s var(--ease) }
+}

@@ -217,6 +217,7 @@ const SHAKE_MS = 620;
     if (response?.status === 204) {
       merge.to = 1;
       setPhase('ok', 'Verified');
+      window.portfolioSound?.('verified');
       field.blur();
       timer = setTimeout(() => {
         const proceed = onSuccess;
@@ -228,6 +229,7 @@ const SHAKE_MS = 620;
       const message = response?.status === 401 ? 'Incorrect PIN. Try again.' :
         response?.status === 429 ? 'Try again in a minute.' : 'Can’t verify PIN right now.';
       setPhase('no', message);
+      window.portfolioSound?.('error');
       position();
       timer = setTimeout(() => {
         field.value = code = '';
@@ -255,6 +257,7 @@ const SHAKE_MS = 620;
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
+    if (phase !== 'ok') window.portfolioSound?.('close');
     controller.abort();
     clearTimeout(timer);
     cancelAnimationFrame(raf);
@@ -277,6 +280,7 @@ const SHAKE_MS = 620;
     field.value = code = '';
     setPhase('type');
     dialog.showModal();
+    window.portfolioSound?.('open');
     position();
     field.focus({preventScroll:true});
     paint();
