@@ -726,8 +726,7 @@ function webgl(canvas,size) {
     for(let j=0;j<4;j++)attribute('i'+j,4,64,16*j,1);
     return {vao,bodyCount,count:vertices.length/16};
   }
-  const solo=mesh(groom(studio?(narrow?.92:1.48):min(narrow?.58:1,max(.28,size/1150)),studio));
-  let troupe;
+  let solo,troupe;
   function draw(model,uniforms,curved){
     gl.bindVertexArray(model.vao);
     setEyes(uniforms[34]);
@@ -751,6 +750,7 @@ function webgl(canvas,size) {
         for(const member of circle.members)draw(troupe,member,false);
         return circle.members[0];
       }
+      solo??=mesh(groom(studio?(narrow?.92:1.48):min(narrow?.58:1,max(.28,size/1150)),studio));
       const uniforms=pose(p);
       const curved=studio&&(!p.style||p.style.material===0||p.style.material>=4);
       draw(solo,uniforms,curved);
@@ -759,7 +759,7 @@ function webgl(canvas,size) {
     destroy(){
       for(const mask of masks.values())gl.deleteTexture(mask);
       for(const b of buffers)gl.deleteBuffer(b);
-      gl.deleteVertexArray(solo.vao);
+      if(solo)gl.deleteVertexArray(solo.vao);
       if(troupe)gl.deleteVertexArray(troupe.vao);
       gl.deleteProgram(program);
     }
@@ -1100,6 +1100,47 @@ function sampleMove(game,now){
     gaze:game.stop==null?hold(0,.22,duration-.33,duration):0,gazeX:gazeX??.52*x,gazeY
   };
 }
+// The Playground shows only the looping part of the Studio choreography.
+// Keep it independent of the interactive pet's gaze, idle games and sound.
+class LumaCircle extends HTMLElement {
+  constructor(){
+    super();
+    const root=this.attachShadow({mode:'open'});
+    root.innerHTML='<style>'+sheet+'</style><canvas width="512" height="512"></canvas><canvas></canvas><div class="glow lit"></div>';
+    [this.floor,this.surface]=root.querySelectorAll('canvas');
+    this.glow=root.querySelector('.glow');
+    this.appearance=window.LumaLooks.defaults;
+    this.surface.addEventListener('webglcontextlost',()=>{
+      this.dataset.renderer='poster';
+      this.engine=null;
+    });
+  }
+  connectedCallback(){
+    this.resize();
+    try{this.engine=webgl(this.surface,this.surface.width);}
+    catch(error){console.warn('Luma circle / WebGL2',error);}
+    this.dataset.renderer=this.engine?'webgl2':'poster';
+  }
+  resize(){
+    const size=min(1080,Math.round(this.clientWidth*max(1.5,devicePixelRatio)));
+    if(this.surface.width!==size)this.surface.width=this.surface.height=size;
+  }
+  draw(seconds){
+    if(!this.engine)return;
+    const minutes=document.documentElement.dataset.theme==='dark'?1260:840;
+    if(this.sky?.minutes!==minutes)this.sky=window.LumaThemes.sceneAt(minutes);
+    const orb=sampleMove({kind:'circle',start:0,side:1},(circleIntro+seconds%circlePeriod)*1000);
+    const p={style:this.appearance,scene:this.sky,size:this.surface.width,yaw:0,orb,blink:1-.96*orb.blink,y:orb.gazeY};
+    const circle=circleScene(p,1.12);
+    this.engine.render(p,circle);
+    lightCircle(this,circle);
+  }
+  disconnectedCallback(){
+    this.engine?.destroy();
+    this.engine=null;
+  }
+}
+if(!customElements.get('luma-circle'))customElements.define('luma-circle',LumaCircle);
 class LumaPet extends HTMLElement {
   static get eyeShapes(){return eyeShapes}
   static get observedAttributes(){return ['coat'];}
