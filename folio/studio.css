@@ -519,23 +519,36 @@ body:has(#palette-panel:popover-open) .tools .tool-tip { visibility:hidden }
 }
 .nickname:has(.name-reels) input { color:transparent }
 
-/* Mobile Studio keeps one working strip below the preview. */
+/* Phone editor. One strip of tools, then one strip of parameters.
+   The stage and animation controls remain mounted at both levels. */
 .phone-only,#more-tools{display:none}
 @media (max-width:780px), (max-width:960px) and (max-height:500px) and (pointer:coarse){
-  body{--pad:12px;--tile-height:clamp(96px,13dvh,112px)}
-  /* Keep the oversized WebGL surface out of the browser's layout viewport. */
-  main{overflow-x:clip}
-  header{
-    grid-template-columns:auto 1fr auto auto;gap:8px;
-    padding-top:max(10px,env(safe-area-inset-top))
+  body{
+    --pad:12px;--top:max(10px,env(safe-area-inset-top));
+    /* Leave part of the next icon on screen as a swipe cue. */
+    --tool-size:clamp(60px,(100vw - 68px) / 4.45,88px);
+    --tile-height:clamp(84px,11dvh,104px)
   }
-  header a,#more-tools{display:flex;width:44px;min-height:44px;padding:0}
-  header a span{display:none}
-  h1{font-size:16px;letter-spacing:-.025em;margin-left:4px;white-space:nowrap}
+  main{overflow-x:clip}
+  header{grid-template-columns:auto 1fr auto auto;gap:8px;padding-top:var(--top);z-index:2}
+  header a,#more-tools,#preview-moves,.tools button,#save{min-height:44px}
+  header a,#more-tools,.tools button{width:44px;padding:0}
+  header a span,.stage-footer,.turn,.picker-head,.palette-head,.tools #palettes{display:none}
+  h1{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+  }
+  header .tools{position:relative;justify-self:start;padding:0;bottom:auto}
+  header .tool-tip{top:calc(100% + 8px);bottom:auto}
+  #more-tools,#preview-moves,.create-actions,#mix-colors,#details>.adjust-row,.color-strip{
+    background:var(--glass);border:1px solid var(--edge);
+    -webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);
+    box-shadow:inset 0 1px 1px #fff3,0 5px 16px #1c34560b
+  }
+  #more-tools{display:flex}
   #more-tools svg{width:22px;height:22px}
-  #save{min-height:44px;font:var(--folio-caption);font-weight:500;padding-inline:16px}
-  #studio-actions{
-    position:fixed;inset:max(62px,env(safe-area-inset-top) + 52px) var(--pad) auto auto;
+  #save{font:var(--folio-action);padding-inline:18px}
+  #studio-actions,#motion-list:popover-open{
+    position:fixed;inset:calc(var(--top) + 54px) var(--pad) auto auto;
     margin:0;padding:6px;min-width:198px;color:var(--ink);border:1px solid var(--edge);
     border-radius:24px;background:color-mix(in srgb,var(--scene-page) 84%,transparent);
     -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 8px 40px #14264026
@@ -546,143 +559,178 @@ body:has(#palette-panel:popover-open) .tools .tool-tip { visibility:hidden }
     -webkit-backdrop-filter:none;backdrop-filter:none
   }
   #studio-actions>button:active{background:var(--soft)}
-  #download:after{content:attr(aria-label)}
+  #download:after,#shuffle:after{content:attr(aria-label)}
   #studio-sound:after{content:attr(title)}
-  .stage{min-height:198px;padding:0 0 56px}
-  .stage luma-pet{width:min(100%,var(--height) - 56px,480px)}
-  .stage-footer{display:flex;bottom:10px;justify-content:space-between;gap:4px}
-  .tools{position:relative;bottom:auto;padding:0}
-  .tools button,.context-actions button{width:44px;height:44px;min-height:44px}
-  .tools button svg{width:19px;height:19px}
-  .context-actions,.context-actions .sync{display:flex;gap:8px;align-items:center;margin:0;min-height:44px}
-  .context-actions :is(#looks,#create-look,#mix-colors){
-    width:auto;padding-inline:15px;gap:6px;font:var(--folio-caption);font-weight:500
+
+  .stage{min-height:178px;padding:0}
+  .stage luma-pet{width:min(100%,var(--height) - 30px,480px)}
+  #preview-moves{
+    display:flex;position:absolute;top:10px;right:0;gap:6px;z-index:1;
+    font:var(--folio-caption);font-weight:500;padding-inline:14px
   }
-  .context-actions :is(#looks,#create-look,#mix-colors,#preview-moves){
-    background:var(--glass);border:1px solid var(--edge)
+  #preview-moves svg{width:16px;height:16px;fill:currentColor;stroke-width:1}
+  #preview-moves[data-playing],.stage:has(#motion-list:popover-open) #preview-moves{
+    background:var(--selected);color:var(--accent)
   }
-  .context-actions svg{width:16px;height:16px}
-  #preview-moves svg{width:19px;height:19px}
-  body:not([data-tool=looks]) .create-actions,body:not([data-tool=edit]) :is(#looks,#preview-moves),
-  body:not([data-tool=moves]) :is(#motion-list,.context-actions .sync),
-  body:not([data-tool=rotate]) .turn,body:not([data-tool=colors]) :is(#palette-panel,#mix-colors),
-  body[data-tool=edit] #studio-modes,.picker-head:has(h2),.move-bar,.palette-head{display:none}
-  .panel{padding:12px;border-radius:28px}
-  #studio-modes,#fields,#tabs{display:flex;gap:2px;position:relative;left:auto;translate:none}
-  #studio-modes{margin:10px -3px -3px}
-  #studio-modes button{
-    flex:1;flex-direction:column;gap:5px;min-height:60px;border-radius:19px;
-    color:var(--quiet);font:var(--folio-caption)
+  #motion-list:not(:popover-open){display:none}
+  #motion-list:popover-open{
+    --pose:48px;top:calc(var(--top) + 108px);width:min(448px,100vw - 2 * var(--pad));
+    padding:6px 10px 12px;max-height:calc(100dvh - var(--top) - 126px)
   }
-  #studio-modes svg{width:21px;height:21px}
-  #studio-modes [aria-pressed=true],#fields [aria-pressed=true]{
-    background:var(--selected);color:var(--ink);font-weight:500;box-shadow:inset 0 1px 0 var(--edge)
+  .move-bar{margin:0 6px 4px}
+  .move-bar .sync{min-height:44px}
+
+  .panel{padding:10px 0;border-radius:28px}
+  #studio-modes,#fields,.tiles,.moves,.palette-grid,.color-strip>div{
+    display:flex;gap:4px;align-items:stretch;overflow:auto hidden;scrollbar-width:none;
+    overscroll-behavior-x:contain;scroll-padding-inline:10px;scroll-snap-type:x proximity;
+    margin:0;padding:0 10px
   }
-  #studio-modes #palettes .phone-only{display:block}
-  .tiles,.moves,.palette-grid{
-    display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:clamp(88px,27%,118px);
-    gap:7px;margin:0 -12px;padding:0 12px;overflow:auto hidden;scrollbar-width:none;
-    overscroll-behavior-x:contain;scroll-padding-inline:12px;scroll-snap-type:x proximity;
-    border-radius:16px
+  #studio-modes button,#fields button,.palette-grid button,.moves button,.tile{
+    flex:1 0 var(--tool-size);scroll-snap-align:start;min-width:0
   }
-  .tile,.moves button,.palette-grid button{scroll-snap-align:start}
-  .pick,.moves button,.palette-grid button{
-    height:var(--tile-height);gap:3px;justify-content:center;border-radius:18px;
-    padding:4px 3px 9px;font-size:13px;background:var(--soft)
+  #studio-modes,#fields,.panel .tiles,.palette-grid,.moves{
+    mask-image:linear-gradient(90deg,transparent,#000 10px calc(100% - 10px),transparent)
   }
-  .pick img,.pick canvas,.eye-pair{height:calc(var(--tile-height) - 34px)}
-  .pick i{height:42px;margin-block:calc((var(--tile-height) - 76px) / 2)}
-  .tile :is(.restore,.edit-look,.delete-look){
-    --inset:0;width:44px;height:44px;min-height:44px;background:transparent;box-shadow:none
+  #studio-modes button,#fields button,.palette-grid button,.moves button,.pick{
+    display:flex;flex-direction:column;justify-content:center;gap:6px;
+    border-radius:18px;min-height:78px;padding:6px 2px;
+    font:400 12px/1.2 var(--font-sans);letter-spacing:-.01em;color:var(--ink);
+    background:none
   }
-  .tile :is(.restore,.edit-look,.delete-look):before{
-    content:'';position:absolute;inset:8px;z-index:-1;border-radius:50%;
-    background:color-mix(in srgb,var(--scene-page) 92%,transparent);box-shadow:0 1px 4px #18365b1f
+  #studio-modes svg,#fields svg{width:33px;height:33px;stroke-width:1.45}
+  #fields svg{width:30px;height:30px}
+  #fields button i{
+    width:26px;height:26px;border-radius:50%;margin:2px;
+    box-shadow:inset 0 0 0 1px #0001,0 0 0 2px var(--edge)
   }
-  .presets .restore:has(+.delete-look){top:44px}
-  .presets .pick :is(img,canvas){translate:0 2px}
-  .panel :focus-visible{outline-offset:-2px}
-  #motion-list,.panel .turn,.panel #palette-panel{
-    position:static;width:100%;max-height:none;overflow:visible;
-    height:var(--tile-height);margin:0;padding:0;translate:none
+  #fields [aria-pressed=true],.palette-grid [aria-pressed=true],.moves [aria-pressed=true],
+  #studio-modes button:active,#fields button:active{
+    background:var(--selected);color:var(--accent);font-weight:500
   }
-  #motion-list{--pose:calc(var(--tile-height) - 34px)}
-  .moves button{flex-direction:column}
-  .moves [aria-pressed=true]{background:var(--selected)}
+  #fields button,#studio-modes button{text-wrap:balance}
+  .panel :focus-visible,#modifier :focus-visible{outline-offset:-2px}
+  .moves{margin-inline:-10px}
+  .moves button{flex-basis:74px;gap:2px}
   .move-name:before,.move-name span{display:none}
   .moves [aria-pressed=true] .move-name:before{display:block;top:14px;right:9px}
   .moves i{bottom:4px;left:12%;right:12%}
-  .panel #palette-panel{background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-  .palette-grid button{gap:16px}
-  .turn{gap:4px}
-  .turn .ruler{height:48px}
-  .turn output{font-size:14px}
-  .turn .restore{height:44px;width:44px}
+  #edit-actions{
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    margin:5px 10px -5px;color:var(--ink)
+  }
+  #edit-actions h2{margin:0;font:var(--folio-caption);font-weight:500;color:var(--quiet)}
+  #edit-actions button{min-height:44px;padding:0 12px}
+  #discard-edit{justify-self:start}
+  #apply-edit{justify-self:end;color:var(--accent);font-weight:500}
 
-  /* Part presets and fine settings share a slot. The part stays in thumb reach. */
-  #editor{display:flex;flex-direction:column;gap:7px}
-  #editor .picker-head{height:auto;order:1}
-  #fields,#tabs{
-    overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;
-    margin-inline:-5px;width:calc(100% + 10px);scroll-padding-inline:6px
+  /* Keep preset art rather than replacing it with generic switches. */
+  .tiles{gap:6px}
+  .tile{flex-basis:clamp(80px,21vw,110px)}
+  .presets .tile{flex-basis:clamp(90px,25vw,112px)}
+  .pick{height:var(--tile-height);gap:4px}
+  .pick[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--selected)}
+  .pick img,.pick canvas,.eye-pair{height:calc(var(--tile-height) - 34px)}
+  .pick i{height:38px;margin-block:calc((var(--tile-height) - 72px) / 2)}
+  .tile :is(.restore,.delete-look){
+    --inset:-3px;width:40px;height:40px;min-height:40px;background:transparent;box-shadow:none
   }
-  #tabs button,#fields button{
-    white-space:nowrap;min-height:44px;padding:0 9px;font:var(--folio-caption);color:var(--quiet);flex:auto
+  .tile :is(.restore,.delete-look):before{
+    content:'';position:absolute;inset:7px;z-index:-1;border-radius:50%;
+    background:color-mix(in srgb,var(--scene-page) 92%,transparent);box-shadow:0 1px 4px #18365b1f
   }
-  #tabs button{min-width:44px;padding:0 5px;font-weight:500}
-  #tabs button[aria-pressed=true]{color:var(--ink)}
-  #fields{margin-top:-4px;mask-image:linear-gradient(90deg,transparent,#000 5px calc(100% - 5px),transparent)}
-  #fields button{padding-inline:13px}
+  .presets .restore{left:auto;right:-3px;top:-3px}
+  .presets .restore:has(+.delete-look){top:-3px}
+  .panel #palette-panel{
+    position:static;width:100%;max-height:none;overflow:visible;
+    margin:0;padding:0;translate:none;background:none;border:none;box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none
+  }
+  .palette-grid button{gap:12px;flex-basis:94px;height:var(--tile-height)}
+  #modifier{
+    display:flex;align-items:center;justify-content:center;width:min(100%,620px);
+    min-height:76px;margin:0 0 10px
+  }
+  .create-actions,#mix-colors{border-radius:30px}
+  #create-look,#mix-colors{min-height:44px;padding:0 17px;font:var(--folio-caption);font-weight:500;gap:6px}
+  #create-look{background:none}
+  #create-look svg{width:16px;height:16px}
+  .create-actions .restore{width:44px;height:44px}
+  #modifier .choices{width:100%;padding:0;gap:6px;scroll-padding-inline:0}
+  #modifier .choices .tile{flex-basis:clamp(62px,20vw,96px)}
+  #modifier [data-part=Coat] .tile{flex-basis:52px}
+  #modifier .pick{height:76px;min-height:76px;gap:2px}
+  #modifier .pick :is(img,canvas,.eye-pair){height:48px;max-width:62px}
+  #modifier .pick i{height:34px;margin-block:5px}
   #details{
-    position:static;width:100%;min-height:var(--tile-height);padding:0 4px;
-    max-height:max(176px,32dvh);gap:0;font:var(--folio-label)
+    position:static;width:min(100%,440px);min-height:0;padding:0;gap:0;
+    overflow:visible;mask-image:none;font:var(--folio-caption)
   }
-  .adjust-label .restore,.clock-label .restore{min-height:44px;width:44px}
-  .range{height:44px}
-  .color-toggle{display:flex;align-items:center;padding-left:4px;cursor:default}
-  .channels{display:grid;gap:0;padding:0}
-  .hex{font-size:13px;min-height:40px;gap:8px}
-  .hex input{font-size:16px;width:92px}
-  .channels .adjust-row{display:flex;align-items:center;position:relative;min-height:44px}
-  .channels .adjust-label{width:100%;font:var(--folio-caption)}
-  .channels .adjust-label label{flex:none}
-  .channels .adjust-label output{margin-left:auto}
-  .channels .range{position:absolute;left:76px;right:82px}
-  .channels .readout span{display:none}
+  #details>.adjust-row,.color-strip{
+    position:relative;display:flex;align-items:center;border-radius:32px;min-height:52px;padding:3px 5px
+  }
+  #details>.adjust-row{padding-left:13px}
+  #details .range{flex:1;height:44px;order:-1}
+  #details .adjust-label{opacity:1}
+  #details .adjust-label :is(label,output),#details .readout{display:none}
+  #details .restore{width:44px;min-height:44px;margin:0}
+  .color-strip>div{
+    flex:1;gap:0;padding:0;mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent)
+  }
+  .color-strip label,.color-strip button{
+    position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;scroll-snap-align:start
+  }
+  .color-strip button:before,.color-strip label:before{
+    content:'';width:30px;height:30px;background:var(--sample);border-radius:50%;
+    box-shadow:inset 0 0 0 1px #0001
+  }
+  .color-strip button[aria-pressed=true]:before{outline:2px solid var(--ink);outline-offset:2px}
+  .color-strip label:before{
+    width:36px;height:36px;background:radial-gradient(closest-side,var(--sample) 60%,var(--scene-page) 64% 72%,transparent 76%),conic-gradient(#ff8f8c,#ffe071,#8fdaba,#77adff,#c08bff,#ff8f8c)
+  }
+  .color-strip input{position:absolute;width:100%;height:100%;opacity:0}
+  .color-strip label:focus-within{outline:2px solid var(--accent);border-radius:50%}
   #details:has(.scene-clock){gap:0}
   .scene-clock{position:relative}
-  .clock-label{justify-items:start;min-height:44px;font:var(--folio-caption)}
+  .clock-label{justify-items:start;min-height:44px}
   .clock-time{position:absolute;top:10px;left:50%;translate:-50% 0;margin:0}
   #details .sync{min-height:44px}
+  @media (prefers-reduced-motion:no-preference){
+    #studio-modes,#fields,#edit-actions,.color-strip,#motion-list:popover-open{
+      animation:appear .2s cubic-bezier(.22,1,.36,1)
+    }
+  }
 }
 @media (max-width:360px){
-  header{gap:3px}
-  #save{padding-inline:10px}
-  .context-actions,.create-actions{gap:3px}
-  .context-actions :is(#looks,#create-look,#mix-colors){padding-inline:10px}
-  #studio-modes button{font-size:12px}
-  #tabs button{padding-inline:3px}
+  header{gap:4px}
+  #save{padding-inline:12px;font-size:13px}
 }
-/* Short landscape viewports have space next to the stage instead of below it. */
 @media (orientation:landscape) and (max-height:500px){
-  body[data-tool]{--tile-height:92px;--pad:max(10px,env(safe-area-inset-left),env(safe-area-inset-right))}
-  body[data-tool] main{
-    flex-direction:row;gap:10px;padding-block:6px max(6px,env(safe-area-inset-bottom))
+  body[data-tool]{
+    --pad:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));--top:6px;
+    --tile-height:78px;--tool-size:clamp(65px,9vw,84px)
   }
-  body[data-tool] .stage{align-self:stretch;min-width:0}
-  body[data-tool] .stage-footer{bottom:0}
-  body[data-tool] .panel{width:clamp(296px,46%,414px);padding-block:6px}
-  body[data-tool] #editor{gap:2px}
-  body[data-tool] #details{max-height:176px}
-  body[data-tool] #tabs button{padding-inline:3px}
-  body[data-tool] .context-actions{gap:2px}
-  body[data-tool] .context-actions :is(#looks,#create-look,#mix-colors){padding-inline:7px}
+  body[data-tool] main{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,46%);grid-template-rows:1fr auto auto 1fr;
+    gap:4px 12px;padding-block:4px max(6px,env(safe-area-inset-bottom))
+  }
+  body[data-tool] .stage{grid-row:1/-1;align-self:stretch;min-width:0}
+  body[data-tool] #modifier{grid-area:2/2;margin-bottom:2px;min-height:52px}
+  body[data-tool] .panel{grid-area:3/2;padding-block:6px}
+  body[data-tool] #preview-moves{right:auto;left:0;top:3px}
+  body[data-tool] #motion-list:popover-open{left:var(--pad);right:auto}
+  body[data-tool] #details .sync{min-height:36px}
+  body[data-tool] .scene-clock .ruler{height:44px}
+  body[data-tool] .scene-clock .ruler i{padding-top:23px}
+  body[data-tool] #fields button,body[data-tool] .pick{min-height:70px;height:var(--tile-height)}
+  body[data-tool] .tiles .tile{flex-basis:82px}
+  body[data-tool] #modifier .tile{flex-basis:68px}
+  body[data-tool] .pick i{height:34px;margin-block:4px}
+  body[data-tool] #motion-list:popover-open{top:calc(var(--top) + 98px)}
 }
 @media (orientation:landscape) and (max-height:350px){
-  body[data-tool] header{padding-top:4px}
-  body[data-tool] .color-editor :is(.channels .adjust-row,.range,.restore,.hex){min-height:36px;height:36px}
-  body[data-tool] #details .sync{min-height:36px}
-}
-@media (orientation:landscape) and (max-width:620px){
-  body[data-tool] #looks svg{display:none}
+  body[data-tool] main{row-gap:0}
+  body[data-tool] .clock-label,body[data-tool] #details .sync{min-height:32px}
+  body[data-tool] .clock-time{top:5px}
+  body[data-tool] #edit-actions{margin-top:0}
 }

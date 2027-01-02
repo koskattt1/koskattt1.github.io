@@ -5,7 +5,7 @@
   const sound = window.studioSound || (()=>{});
   function checkRenderer(){
     if(pet.dataset.renderer!=='poster')return;
-    for(const selector of ['.panel','.stage-footer','#send-luma','.turn','.motion-menu','#details','#save'])$(selector).hidden=true;
+    for(const selector of ['.panel','.stage-footer','#send-luma','.turn','.motion-menu','#details','#save','#preview-moves','#modifier','.tools','#more-tools'])$(selector).hidden=true;
     $('#message').textContent='Luma studio needs WebGL 2. Try enabling hardware acceleration in your browser.';
   }
   const {sceneAt, presets, palette:applyPalette} = window.LumaThemes;
@@ -104,7 +104,8 @@
 
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const phone=matchMedia('(max-width:780px), (max-width:960px) and (max-height:500px) and (pointer:coarse)');
-  const past=[],future=[],updates=[];
+  const updates=[];
+  let past=[],future=[],session=null;
   function currentLook(){
     const {items,current}=LumaLooks.read();
     return items.find(item=>item.id===current)||items[0]||{id:'Frost',look:defaults};
@@ -171,7 +172,10 @@
   // Inactive drafts are immutable. Keep undo snapshots small while comparing looks.
   function snapshot(){return {model:structuredClone(model),drafts:new Map(drafts)}}
   function remember(){
-    past.push(snapshot());
+    pushHistory(snapshot());
+  }
+  function pushHistory(entry){
+    past.push(entry);
     if(past.length>80)past.shift();
     future.length=0;
   }
@@ -459,6 +463,7 @@
         const stop=pet.currentMove===kind;
         sound(stop?'off':kind==='jump'?'bounce':'on');
         pet.playMove(stop?null:kind);
+        if(root.matches(':popover-open'))root.hidePopover();
       });
       b.dataset.move=kind;
       const pose=document.createElement('span');
@@ -479,6 +484,7 @@
     let progress;
     function sync(){
       progress?.cancel();
+      $('#preview-moves').toggleAttribute('data-playing',!!pet.currentMove);
       for(const b of grid.children){
         const active=b.dataset.move===pet.currentMove;
         pressed(b,active);
@@ -673,7 +679,38 @@
     });
     return row;
   }
+  // A single strip of quick colours. The system picker keeps the full
+  // gamut and continuous preview available without a second row of sliders.
+  function phoneColor(parent,key,label,baseline){
+    const row=document.createElement('div');
+    row.className='color-strip';
+    row.innerHTML='<label><input type="color"></label><div></div>';
+    const input=row.querySelector('input');
+    input.setAttribute('aria-label',label);
+    let dragging=false;
+    input.oninput=()=>{edit({[key]:input.value},!dragging);dragging=true};
+    input.onblur=input.onchange=()=>{dragging=false};
+    const samples=row.lastChild;
+    for(const color of colors){
+      const pick=button(samples,'',()=>{
+        if(state[key]===color)return;
+        sound('pick');
+        edit({[key]:color});
+      });
+      pick.style.setProperty('--sample',color);
+      pick.setAttribute('aria-label',label+' '+color);
+      updates.push(()=>pressed(pick,state[key]===color));
+    }
+    const revert=resetButton(row,label,()=>edit({[key]:baseline}));
+    updates.push(()=>{
+      if(input.value!==state[key])input.value=state[key];
+      input.parentElement.style.setProperty('--sample',state[key]);
+      revert.disabled=state[key]===baseline;
+    });
+    parent.append(row);
+  }
   function colorEditor(parent,key,label,baseline){
+    if(phone.matches)return phoneColor(parent,key,label,baseline);
     const editor=document.createElement('div');
     editor.className='color-editor';
     editor.innerHTML='<div class="adjust-label"><button class="color-toggle" aria-expanded="false"><span></span><i></i></button></div>'+
@@ -681,16 +718,7 @@
     parent.append(editor);
     const toggle=editor.querySelector('button'),channels=editor.lastChild,hex=editor.querySelector('input');
     toggle.firstChild.textContent=label;
-    if(phone.matches){
-      // The field is already open. Keep the sample, hex value and reset together.
-      channels.hidden=false;
-      const sample=document.createElement('span');
-      sample.className='color-toggle';
-      sample.append(toggle.lastChild);
-      toggle.replaceWith(sample);
-      sample.after(hex.parentElement);
-      hex.setAttribute('aria-label',label+' hex');
-    }else toggle.onclick=()=>{
+    toggle.onclick=()=>{
       channels.hidden=!channels.hidden;
       sound('tick');
       toggle.setAttribute('aria-expanded',String(!channels.hidden));
@@ -911,7 +939,8 @@
       }
       sound('off');
       // Undo may restore edits to other looks, but never a deleted preset.
-      for(const history of [past,future]){
+      const histories=session?[past,future,session.past,session.future]:[past,future];
+      for(const history of histories){
         for(let i=history.length-1;i>=0;i--){
           if(history[i].model.source===item.id)history.splice(i,1);
           else history[i].drafts.delete(item.id);
@@ -924,6 +953,10 @@
         const next=currentLook();
         model=drafts.get(next.id)??design(next.id,next.look);
         drafts.delete(next.id);
+      }
+      if(session){
+        session.before.drafts.delete(item.id);
+        if(session.before.model.source===item.id)session.before=snapshot();
       }
       deletion.close();
       render();
@@ -941,7 +974,8 @@
   }
   createButton.onclick=()=>{
     choose('custom',{...defaults,sceneTime:state.sceneTime,syncTime:state.syncTime});
-    enterEditor();
+    if(phone.matches)closeCategory(true);
+    else enterEditor();
   };
   const resetCustom=resetButton(createButton.parentElement,'custom preset',()=>resetLook('custom',createButton));
   function gallery(){
@@ -956,11 +990,13 @@
       }
       const b=tile(list,label,art,()=>activate(false));
       b.parentElement.dataset.source=source;
-      const edit=button(b.parentElement,'',()=>activate(true));
-      edit.className='edit-look';
-      edit.title='Edit '+label;
-      edit.setAttribute('aria-label',edit.title);
-      edit.append(icon('edit'));
+      if(!phone.matches){
+        const edit=button(b.parentElement,'',()=>activate(true));
+        edit.className='edit-look';
+        edit.title='Edit '+label;
+        edit.setAttribute('aria-label',edit.title);
+        edit.append(icon('edit'));
+      }
       const reset=resetButton(b.parentElement,label+' preset',()=>resetLook(source,b));
       updates.push(()=>{
         const active=source===model.source;
@@ -990,68 +1026,116 @@
       resetCustom.hidden=model.source==='custom'?!modified():!drafts.has('custom');
     });
   }
-  // The phone tray hosts the same controls as the desktop stage. Keep the
-  // nodes (and their listeners, playback and history) across size changes.
-  const modes=$('#studio-modes'),actions=$('.context-actions'),extras=$('#studio-actions');
-  const fieldsBar=$('#fields'),choices=$('.choices'),partsBar=$('#tabs');
-  const paletteButton=$('#palettes');
+  const modes=$('#studio-modes'),modifier=$('#modifier'),extras=$('#studio-actions');
+  const fieldsBar=$('#fields'),choices=$('.choices'),motion=$('#motion-list');
+  const editActions=$('#edit-actions');
+  // Move the original controls, preserving the stage, undo history and playback.
   const placements=[
-    [$('#send-luma'),extras],[$('#download'),extras],[$('#studio-sound'),extras],
-    [$('.create-actions'),actions],[$('#looks'),actions],[$('.move-bar .sync'),actions],
-    [$('#mix-colors'),actions],[side,$('#editor')],[$('#motion-list'),$('.panel'),modes],
-    [turn,$('.panel'),modes],[palettePanel,$('.panel'),modes],[paletteButton,modes,$('[data-tool=moves]')]
+    [$('.tools'),$('header'),$('#more-tools')],[$('#shuffle'),extras],[$('#send-luma'),extras],
+    [$('#download'),extras],[$('#studio-sound'),extras],[$('.create-actions'),modifier],
+    [$('#mix-colors'),modifier],[side,modifier],[choices,modifier],[palettePanel,$('.panel'),editActions]
   ].map(([node,parent,before])=>({node,parent,before,home:document.createComment(node.id||node.className)}));
   function layout(){
     if(phone.matches){
       if(palettePanel.matches(':popover-open'))palettePanel.hidePopover();
       palettePanel.removeAttribute('popover');
-      paletteButton.removeAttribute('popovertarget');
-      paletteButton.dataset.tool='colors';
       palettePanel.style.top='';
+      motion.setAttribute('popover','auto');
       for(const {node,parent,before,home} of placements){
         node.before(home);
         parent.insertBefore(node,before||null);
       }
+      editing=false;
+      tool='home';
     }else{
       if(extras.matches(':popover-open'))extras.hidePopover();
+      if(motion.matches(':popover-open'))motion.hidePopover();
+      motion.removeAttribute('popover');
+      finishSession(true);
       for(const {node,home} of placements)if(home.isConnected)home.replaceWith(node);
       palettePanel.setAttribute('popover','auto');
-      paletteButton.setAttribute('popovertarget','palette-panel');
-      paletteButton.removeAttribute('aria-pressed');
-      delete paletteButton.dataset.tool;
       delete document.body.dataset.tool;
       tool='looks';
     }
     render();
   }
   extras.addEventListener('click',e=>{
-    if(e.target.closest('#download,#send-luma') && extras.matches(':popover-open'))extras.hidePopover();
+    if(e.target.closest('#shuffle,#download,#send-luma') && extras.matches(':popover-open'))extras.hidePopover();
   });
-  function switchTool(next){
-    if(next==='edit')return enterEditor();
-    if(!editing && next===tool)return;
-    sound(editing?'off':'tab');
+
+  // Within a category undo/redo is local. Apply records the whole preview as
+  // one edit. Cancel restores the original look and its previous redo chain.
+  function finishSession(apply){
+    if(!session)return;
+    const changed=past.length>0;
+    const {before}=session;
+    ({past,future}=session);
+    session=null;
+    if(!apply)({model,drafts}=before);
+    else if(changed)pushHistory(before);
+  }
+  function closeCategory(apply){
+    if(!session)return;
+    sound(apply?'on':'off');
+    finishSession(apply);
+    const key=editing?tab:tool;
     editing=false;
-    tool=next;
+    tool='home';
     render();
+    modes.querySelector('[data-tool="'+key+'"]').focus({preventScroll:true});
   }
   modes.onclick=e=>{
-    const next=e.target.closest('button')?.dataset.tool;
-    if(next)switchTool(next);
+    const choice=e.target.closest('[data-tool]');
+    if(!choice||session)return;
+    const key=choice.dataset.tool;
+    session={before:snapshot(),past,future};
+    past=[];future=[];
+    editing=Object.hasOwn(parts,key);
+    if(editing)tab=key;
+    tool=editing?'edit':key;
+    field='presets';
+    fieldsBar.scrollLeft=choices.scrollLeft=0;
+    editActions.querySelector('h2').textContent=choice.textContent;
+    sound('tab');
+    render();
+    const active=$('#fields:not([hidden]) [aria-pressed=true]')||$('.panel [aria-pressed=true]');
+    (active||$('#apply-edit')).focus({preventScroll:true});
   };
-  $('#preview-moves').onclick=()=>switchTool('moves');
+  $('#apply-edit').onclick=()=>closeCategory(true);
+  $('#discard-edit').onclick=()=>closeCategory(false);
+
+  const presetNames={Body:'Shape',Coat:'Material',Eyes:'Shape',Pattern:'Style',Orb:'Presets'};
+  const shortLabels={
+    color:'Color',iris:'Color',accent:'Color',lamp:'Color',square:'Corners',ear:'Ears',
+    locks:'Clumps',length:'Length',frizz:'Fluff',thickness:'Strands',stitch:'Stitch',
+    relief:'Depth',fuzz:'Fuzz',angle:'Angle',sparkle:'Sparkle'
+  };
   function phoneFields(fields){
+    // Scene presets and the clock work together, without another submenu.
+    const scene=tab==='Scene';
+    const host=scene?$('#editor'):modifier;
+    if(choices.parentElement!==host)host.append(choices);
+    fieldsBar.hidden=scene;
+    if(scene)return fields;
     if(!fields.some(([key])=>key===field))field='presets';
     fieldsBar.replaceChildren();
-    fieldsBar.hidden=!fields.length;
-    for(const [key,label] of [['presets','Presets'],...fields]){
-      const b=button(fieldsBar,label,()=>{
+    const options=tab==='Pattern'?parts.Pattern.fields:fields;
+    for(const [key,label] of [['presets',presetNames[tab]],...options]){
+      const b=button(fieldsBar,shortLabels[key]||label,()=>{
         if(field===key)return;
         sound('tab');
         field=key;
         render();
         fieldsBar.querySelector('[aria-pressed=true]').focus({preventScroll:true});
       });
+      if(shortLabels[key])b.setAttribute('aria-label',label);
+      if(key==='presets')b.prepend(modes.querySelector('[data-tool="'+tab+'"] svg').cloneNode(true));
+      else if(channels.includes(key)){
+        const sample=document.createElement('i');
+        b.prepend(sample);
+        updates.push(()=>{sample.style.backgroundColor=state[key]});
+      }else b.prepend(icon(key));
+      b.disabled=key!=='presets'&&!available([key]);
       pressed(b,key===field);
     }
     choices.hidden=field!=='presets';
@@ -1062,40 +1146,53 @@
     timeDial=null;
     updates.length=0;
     paint();
-    if(phone.matches){
-      document.body.dataset.tool=editing?'edit':tool;
-      for(const b of modes.children)pressed(b,b.dataset.tool===tool);
+    const mobile=phone.matches;
+    if(mobile){
+      document.body.dataset.tool=tool;
+      modes.hidden=tool!=='home';
+      editActions.hidden=tool==='home';
+      modifier.hidden=tool==='home';
+      $('.create-actions').hidden=tool!=='looks';
+      $('#mix-colors').hidden=tool!=='colors';
+      palettePanel.hidden=tool!=='colors';
+    }else{
+      for(const node of [$('.create-actions'),$('#mix-colors'),palettePanel])node.hidden=false;
     }
     $('#start').hidden=editing||tool!=='looks';
     $('#editor').hidden=!editing;
-    choices.hidden=false;
+    choices.hidden=!editing;
+    side.hidden=!editing;
     if(editing){
-      for(const b of $('#tabs').children){
-        const active=b.textContent===tab;
-        pressed(b,active);
-        if(active)moveTabPill(b);
+      if(!mobile){
+        for(const b of $('#tabs').children){
+          const active=b.textContent===tab;
+          pressed(b,active);
+          if(active)moveTabPill(b);
+        }
       }
       const fields=parts[tab].fields.filter(available);
-      details(phone.matches?phoneFields(fields):fields);
+      details(mobile?phoneFields(fields):fields);
       if(!choices.hidden)partTiles();
+      side.hidden=!side.childElementCount;
     }else if(tool==='looks')gallery();
     for(const update of updates)update();
-    side.hidden=!editing||!side.childElementCount;
     updateOverflow();
-    if(!editing)revealLook();
-    else if(phone.matches){
-      for(const strip of [partsBar,fieldsBar,choices])revealSelection(strip);
+    if(!editing&&tool==='looks')revealLook();
+    if(mobile){
+      if(editing)for(const strip of [fieldsBar,choices])revealSelection(strip);
+      else if(tool==='colors')revealSelection($('.palette-grid'));
     }
   }
   function enterEditor(){
     sound('on');
-    if(!editing)field='presets';
     editing=true;
     render();
     $('#tabs [aria-pressed=true]').focus({preventScroll:true});
   }
   $('#looks').onclick=()=>{
-    switchTool('looks');
+    sound('off');
+    editing=false;
+    render();
     selectedLook().focus({preventScroll:true});
   };
   for(const part of Object.keys(parts))button($('#tabs'),part,()=>{
@@ -1145,6 +1242,7 @@
     saveName();
   };
   $('#save').onclick=()=>{
+    if(session)closeCategory(true);
     if(colorFrame)showColors();
     pet.playMove(null);
     savedLook=LumaLooks.save(state);
